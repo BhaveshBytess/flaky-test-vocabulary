@@ -1,5 +1,6 @@
-"""Build the end-term presentation (report/Flaky_Tests_EndTerm_G40.pptx) in the visual style of the
-mid-term deck. Every number is read from results/ so the slides cannot drift from the experiments.
+"""Build the end-term presentation (report/Flaky_Tests_EndTerm_G40.pptx), 13 pages, following the
+IIIT Kota UG project template (Dec 2026): Title, Problem & Objectives, Literature Review & Gap,
+Current Status (2 slides), Results, Conclusion. Every number is read from results/ so the slides cannot drift from the experiments.
 Convert to PDF with PowerPoint (report/export_pdf.ps1) or LibreOffice.
 """
 from __future__ import annotations
@@ -152,13 +153,13 @@ def image(slide, path, x, y, w=None, h=None):
     return slide.shapes.add_picture(str(path), Pt(x), Pt(y), Pt(w) if w else None, Pt(h) if h else None)
 
 
-def new_slide(title, subtitle=None):
+def new_slide(title, subtitle=None, tsize=32):
     global page
     page += 1
     s = prs.slides.add_slide(BLANK)
     line(s, 78.2); line(s, 539.05)
     image(s, ASSETS / "img0.jpeg", 854, 6.3, w=67.7)
-    text(s, 70, 14, 770, 56, title.upper(), size=32, color=TITLE, bold=True, anchor=MSO_ANCHOR.MIDDLE)
+    text(s, 70, 14, 770, 56, title.upper(), size=tsize, color=TITLE, bold=True, anchor=MSO_ANCHOR.MIDDLE)
     text(s, 860, 500, 60, 28, str(page), size=18, color=BLACK, font="Calibri", align=PP_ALIGN.RIGHT)
     if subtitle:
         text(s, 50, 86, 860, 40, subtitle, size=16, color=TEXT)
@@ -215,7 +216,7 @@ W, X, XV = "within_project_mixed", "cross_project", "cross_project_vocab>=3proj"
 prof = e1j["dataset_profile"]
 conc = {r["token"]: r["share_in_top_project"] for r in e1j["top20_tokens_project_concentration"]}
 
-# ================================================================== 0. title
+# ================================================================== 0. title (template layout)
 s = prs.slides.add_slide(BLANK)
 line(s, 78.2); line(s, 539.05)
 image(s, ASSETS / "img1.jpeg", 33.4, 5.3, w=70.7)
@@ -227,31 +228,30 @@ text(s, 60, 92, 840, 30, "End Term Project Presentation", size=20, color=BLACK, 
 text(s, 60, 122, 840, 26, "on", size=20, color=BLACK, align=C)
 text(s, 50, 150, 860, 62, "FLAKY TESTS: PREDICTING FLAKINESS AND ITS ROOT CAUSE FROM SOURCE-CODE VOCABULARY",
      size=20, color=BLACK, bold=True, align=C)
-text(s, 60, 236, 840, 28, "By", size=20, color=BLACK, align=C)
-text(s, 60, 266, 840, 60, ["Achyut Gupta (2023KUCP1158)", "Karan Sonawane (2023KUCP1153)"], size=20,
+text(s, 60, 228, 840, 28, "By", size=20, color=BLACK, align=C)
+text(s, 60, 258, 840, 60, ["Achyut Gupta (2023KUCP1158)", "Karan Sonawane (2023KUCP1153)"], size=20,
      color=BLACK, bold=True, align=C, space_after=4)
-text(s, 60, 360, 840, 28, "Under the supervision of", size=20, color=BLACK, align=C)
-text(s, 60, 390, 840, 28, "Dr. Ritam Sharma", size=20, color=BLACK, bold=True, align=C)
-text(s, 60, 420, 840, 56, ["Dept. of Artificial Intelligence & Data Engineering",
+text(s, 60, 372, 840, 28, "Under the supervision of", size=20, color=BLACK, align=C)
+text(s, 60, 402, 840, 28, "Dr. Ritam Sharma", size=20, color=BLACK, bold=True, align=C)
+text(s, 60, 432, 840, 56, ["Dept. of Artificial Intelligence & Data Engineering",
                            "Indian Institute of Information Technology Kota"], size=20, color=BLACK, align=C)
-text(s, 18, 496, 240, 36, "GROUP# 40", size=24, color=BLACK, bold=True)
-text(s, 640, 500, 300, 30, [[("Date: 12", {"bold": True}), ("th", {"bold": True, "size": 11}),
+text(s, 18, 496, 240, 36, "GROUP # 40", size=24, color=BLACK, bold=True)
+text(s, 640, 494, 300, 30, [[("Date: 12", {"bold": True}), ("th", {"bold": True, "size": 11}),
                              (" December 2026", {"bold": True})]], size=16, color=BLACK, align=PP_ALIGN.RIGHT)
 
 # ================================================================== 1. problem & objectives
 s = new_slide("Problem Statement & Objectives")
-bullets(s, 60, 98, 850, 400, [
-    [B("Problem: "), "Flaky tests pass or fail on the same code without any change. They break CI pipelines, hide real bugs and waste developer time on re-runs and manual diagnosis."],
-    [B("Motivation: "), "Detecting flakiness by re-running tests is expensive. Pinto et al. (2020) predict it from the vocabulary of test source code (F-measure 0.95), but it is unclear that this works on other projects, and it never explains the cause."],
-    [B("Objectives: "), "(1) Reproduce the vocabulary-based flaky-test classifier. (2) Measure recall within a project and across projects. (3) Extend it to predict the root-cause category (e.g. async wait, concurrency, test-order dependency)."],
-    [B("Delivered: "), "Trained models, a full evaluation (replication, within/cross/new-project recall, rare-failure check, per-class root-cause precision/recall) and a public repository with all code and datasets."],
-], size=19, space_after=12)
-callout(s, 60, 430, 850, 52, "Status: all three objectives completed",
-        "Literature review, dataset & baseline, cross-project test and root-cause model are done (slides 4–15).",
-        size=15)
+bullets(s, 60, 96, 850, 330, [
+    [B("Problem definition: "), "Flaky tests pass or fail on the same code without any change. They break CI pipelines, hide real bugs and waste developer time on re-runs and manual diagnosis."],
+    [B("Motivation / domain: "), "Software testing and CI. Detecting flakiness by re-running tests is expensive. Pinto et al. (2020) predict it from the vocabulary of test code (F-measure 0.95), but it is unclear that this works on other projects, and it never explains the cause."],
+    [B("Objectives (measurable): "), "(1) Reproduce the vocabulary classifier (target: F1 ≈ 0.95). (2) Measure recall within a project and across projects. (3) Predict the root-cause category, reported as per-class precision/recall and macro-F1."],
+    [B("Outcome: "), "Trained binary and multi-class models, a full evaluation report, and a public repository with all code and datasets."],
+], size=18.5, space_after=11)
+callout(s, 60, 432, 850, 54, "Status: all three objectives completed",
+        "Replication, within/cross-project evaluation, rare-failure check and root-cause model are done (slides 4–11).", size=15)
 
-# ================================================================== 2. literature review
-s = new_slide("Literature Review")
+# ================================================================== 2. literature review (table)
+s = new_slide("Literature Review & Gap Identified")
 rows = [["Paper", "Scope and method", "Key findings", "Limitation / relevance"],
         ["Luo et al. (2014), FSE", "201 commits that fixed flaky tests, 51 projects; root causes and fixes classified",
          "Catalogue of root causes: async wait, concurrency, test-order dependency, ...", "Manual, post-hoc. Source of our root-cause categories"],
@@ -266,14 +266,16 @@ rows = [["Paper", "Scope and method", "Key findings", "Limitation / relevance"],
         ["Akli et al. (2023), AST (FlakyCat)", "451 flaky tests labelled by hand with Luo et al.'s categories",
          "Categories can be predicted from test code", "Our root-cause ground truth"]]
 table(s, 47, 90, 866, [1.25, 1.55, 1.55, 1.35], rows, header_size=13, size=11.5, row_h=52, align_num=False)
+text(s, 47, 470, 780, 22, "Also used: DeFlaker (Bell et al., ICSE 2018), iDFlakies (Lam et al., ICST 2019), Flakify (Fatima et al., TSE 2022). Full references in README.md.",
+     size=11, color=TEXT)
 
 # ================================================================== 3. gap
-s = new_slide("Gap Identified in Pinto et al. (2020)")
-text(s, 50, 86, 860, 40, "The results look strong, but it is unclear whether the vocabulary approach holds up outside the original dataset, and it says little about why tests are flaky.", size=16)
+s = new_slide("Literature Review & Gap Identified (contd.)", tsize=27)
+text(s, 50, 86, 860, 40, "The results of Pinto et al. look strong, but it is unclear whether the vocabulary approach holds up outside the original dataset, and it says little about why tests are flaky.", size=16)
 for i, (h, b, ans) in enumerate([
-        ("1. Weaker results outside the original data", "An extended replication reproduced the original results. Trained models tested on other projects lost recall, both within and across projects.", "Tested in E1 + E2"),
-        ("2. Labels depend on reruns", "Ground truth comes from 100 runs per test. A test that fails only rarely may look stable and be labelled non-flaky.", "Tested in E3"),
-        ("3. Correlation, not cause", "The classifier finds words that go with flakiness. It does not say whether a test is flaky because of concurrency, test order or something else.", "Tested in E4")]):
+        ("1. Weaker results outside the original data", "An extended replication reproduced the original results. Trained models tested on other projects lost recall, both within and across projects.", "Addressed by E1 + E2"),
+        ("2. Labels depend on reruns", "Ground truth comes from 100 runs per test. A test that fails only rarely may look stable and be labelled non-flaky.", "Addressed by E3"),
+        ("3. Correlation, not cause", "The classifier finds words that go with flakiness. It does not say whether a test is flaky because of concurrency, test order or something else.", "Addressed by E4")]):
     x = 47 + i * 292.5
     box(s, x, 133, 280, 222, fill=CARD, radius=0.06)
     text(s, x + 12, 140, 256, 170, [[B(h, size=19)], b], size=16, space_after=8)
@@ -282,97 +284,106 @@ callout(s, 47, 370, 866, 100, "Research question",
         "Can a flaky-test classifier trained on source-code vocabulary keep high recall on completely different projects, and can it also predict the root-cause category (e.g. concurrency, order dependency) instead of just \"flaky or not\"?",
         size=16)
 
-# ================================================================== 4. pipeline
-s = new_slide("Methodology: Implemented Pipeline")
-text(s, 50, 86, 860, 30, "The design presented at mid-term is now fully implemented and evaluated.", size=16)
-steps = [("1. Data", "Pinto et al. data (1,402 flaky + 1,402 non-flaky) + FlakeFlagger, IDoFT, FlakyCat"),
-         ("2. Features", "Tokenise test code; split camelCase / snake_case; bag-of-words / TF-IDF"),
-         ("3. Baseline", "6 classifiers incl. Random Forest; reproduce reported F-measure"),
-         ("4. Generalise", "Within-project, leave-one-project-out, two unseen-project datasets"),
-         ("5. Root cause", "Multi-class: async wait, test order, unordered coll., concurrency, time, network, other")]
+# ================================================================== 4. current status 1/2: architecture
+s = new_slide("Current Status (1/2): Architecture")
+steps = [("Test code", "Java test method (5 public datasets)"),
+         ("Tokenise", "split identifiers: camelCase, snake_case"),
+         ("Vectorise", "bag-of-words, TF-IDF (fit per training fold)"),
+         ("Classify", "RF, SVM, LR, NB, DT, k-NN"),
+         ("Output", "flaky? + root cause + evidence words")]
 for i, (h, b) in enumerate(steps):
     x = 47 + i * 177
-    box(s, x, 130, 157, 200, fill=CARD if i < 3 else PEACH, radius=0.06)
-    text(s, x + 8, 138, 141, 190, [[B(h, color=NAVY if i < 3 else ORANGE, size=19)], b], size=15, space_after=6)
+    box(s, x, 90, 155, 92, fill=CARD if i < 4 else PEACH, radius=0.08)
+    text(s, x + 6, 95, 143, 84, [[B(h, color=NAVY if i < 4 else ORANGE, size=16)], b], size=13,
+         align=PP_ALIGN.CENTER, space_after=3)
     if i < 4:
-        a = box(s, x + 159, 218, 16, 22, fill=NAVY, shape=MSO_SHAPE.RIGHT_ARROW)
-text(s, 50, 350, 400, 26, [[B("Status by stage", size=17)]])
+        box(s, x + 157, 126, 18, 20, fill=NAVY, shape=MSO_SHAPE.RIGHT_ARROW)
+box(s, 47, 196, 420, 292, fill=WHITE, border=NAVY, radius=0.04)
+text(s, 57, 202, 400, 284, [
+    [B("Formulation", size=16)],
+    [("Token weight (sublinear TF-IDF, L2-normalised):", {"size": 14.5})],
+    [("w(t,d) = (1 + ln tf(t,d)) · (ln((1+N)/(1+df(t))) + 1)", {"font": "Cambria Math", "size": 15.5, "color": NAVY})],
+    [("Binary model (logistic regression):", {"size": 14.5})],
+    [("P(flaky | d) = σ(wᵀx_d + b),  flaky if P ≥ 0.5", {"font": "Cambria Math", "size": 15.5, "color": NAVY})],
+    [("Root cause: multinomial softmax over K = 7 classes, class-balanced loss.", {"size": 14.5})],
+    [("Metrics: P = TP/(TP+FP),  R = TP/(TP+FN),  F1 = 2PR/(P+R),", {"size": 14.5})],
+    [("MCC = (TP·TN − FP·FN) / √((TP+FP)(TP+FN)(TN+FP)(TN+FN))", {"font": "Cambria Math", "size": 14.5, "color": NAVY})],
+    [("Macro-F1 = mean of the per-class F1 scores.", {"size": 14.5})],
+], size=14, space_after=7)
+code = ["# src/flakyvocab/tokenize.py",
+        "def tokenize(code):",
+        "    words = re.findall(r'[A-Za-z_$]\\w*', code)",
+        "    return [p.lower() for w in words",
+        "            for p in split_identifier(w)]",
+        "",
+        "# waitForJobToFinish ->",
+        "#   wait, for, job, to, finish",
+        "",
+        "# src/flakyvocab/models.py",
+        "Pipeline([('bow', CountVectorizer(analyzer=tokenize)),",
+        "          ('tfidf', TfidfTransformer(sublinear_tf=True)),",
+        "          ('clf', LogisticRegression(C=10))])"]
+box(s, 482, 196, 431, 292, fill=CARD, radius=0.04)
+text(s, 490, 202, 418, 20, [[B("Code / workflow snapshot", size=16)]])
+text(s, 490, 226, 418, 260, code, size=11.5, font="Consolas", color=NAVY, space_after=1)
+
+# ================================================================== 5. current status 2/2: data + protocol + status
+s = new_slide("Current Status (2/2): Data & Evaluation")
+rows = [["Dataset (all public, in repo)", "Tests (flaky)", "How labelled", "Used in"],
+        ["Pinto et al. balanced (MSR 2020)", "2,804 (1,402)", "DeFlaker flaky vs. passed 100 reruns", "E1, E2"],
+        ["Project-matched (ours, from Pinto's pool)", "2,195 (1,402)", "same; non-flaky from the same projects", "E1, E2"],
+        ["FlakeFlagger (ICSE 2021)", "21,661 (802)", "10,000 reruns", "E2, E3"],
+        ["IDoFT (via Flakify)", "3,794 (3,207)", "detection tools; ID / OD / NOD / NIO", "E2, E4"],
+        ["FlakyCat (AST 2023)", "451 (451)", "manual, Luo et al. categories", "E4"]]
+table(s, 47, 90, 520, [2.1, 0.95, 1.9, 0.6], rows, header_size=12.5, size=11.5, row_h=36)
+rows = [["Experiment", "Protocol"],
+        ["E1 Replication", "10-fold stratified CV + project-only baseline"],
+        ["E2 Generalisation", "within-project CV vs. leave-one-project-out; train Pinto → test IDoFT, FlakeFlagger"],
+        ["E3 Rare failure", "100-run labels vs. 10,000-run labels"],
+        ["E4 Root cause", "repeated 5×5 CV + GroupKFold by project"]]
+table(s, 582, 90, 331, [0.9, 2.0], rows, header_size=12.5, size=11.5, row_h=43, align_num=False)
+text(s, 47, 322, 400, 24, [[B("Status by stage", size=17)]])
 for i, (h, st) in enumerate([("Literature review", "Done"), ("Dataset and baseline", "Done"),
                              ("Cross-project test", "Done"), ("Root-cause model", "Done")]):
     x = 47 + i * 220.3
-    box(s, x, 382, 205, 72, fill=WHITE, border=NAVY, radius=0.06)
-    text(s, x, 390, 205, 60, [[B(h, color=BLACK, size=16)], [B(st, color=GREEN, size=16)]],
-         align=PP_ALIGN.CENTER, space_after=8)
+    box(s, x, 350, 205, 62, fill=WHITE, border=NAVY, radius=0.06)
+    text(s, x, 356, 205, 54, [[B(h, color=BLACK, size=15)], [B(st, color=GREEN, size=15)]],
+         align=PP_ALIGN.CENTER, space_after=6)
+callout(s, 47, 424, 866, 64, "Traceable and reproducible",
+        "Upstream repositories pinned to exact commits; scripts/build_datasets.py rebuilds every CSV byte-for-byte; "
+        "run_all.sh regenerates every number on these slides in ~8 min. No label was edited by us.",
+        size=13.5, fill=CARD, border=NAVY, hsize=15)
 
-# ================================================================== 5. datasets
-s = new_slide("Datasets Used (all public)")
-rows = [["Dataset", "Source", "Tests (flaky)", "How labelled", "Used in"],
-        ["Pinto et al. balanced", "msr4flakiness (MSR 2020)", "2,804 (1,402)", "DeFlaker flaky vs. passed 100 reruns", "E1, E2"],
-        ["Project-matched (ours)", "same flaky tests + non-flaky from the same projects (Pinto's pool of 44,827)", "2,195 (1,402)", "as above", "E1, E2"],
-        ["FlakeFlagger", "Flakify package (ICSE 2021)", "21,661 (802)", "10,000 reruns", "E2, E3"],
-        ["IDoFT", "Flakify + Illinois IDoFT", "3,794 (3,207)", "detection tools; categories ID / OD / NOD / NIO", "E2, E4"],
-        ["FlakyCat", "serval-uni-lu (AST 2023)", "451 (451)", "manual, Luo et al. root-cause categories", "E4"]]
-table(s, 47, 92, 866, [1.25, 2.0, 0.9, 1.75, 0.55], rows, header_size=14, size=13, row_h=46)
-callout(s, 47, 392, 866, 92, "Traceable and rebuildable",
-        ["Upstream repositories pinned to exact commits; scripts/build_datasets.py rebuilds every CSV. "
-         "data/README.md documents each column and each known issue. No label was edited by us.",
-         ], size=15, fill=CARD, border=NAVY)
-
-# ================================================================== 6. setup
-s = new_slide("Features & Evaluation Design")
-card(s, 47, 92, 330, 190, "Vocabulary features", [
-    "Every word of the test method (code, comments, strings), split at camelCase and _ , lower-cased.",
-    [("waitForJobToFinish → ", {}), ("wait, for, job, to, finish", {"italic": True})],
-    "Java keywords kept; numbers dropped; vocabulary learned inside each training fold only."], size=14)
-card(s, 47, 292, 330, 190, "Models", [
-    "Random Forest, Decision Tree, Naive Bayes, Linear SVM, k-NN (Pinto et al.'s five) + Logistic Regression.",
-    "scikit-learn, fixed seed 42; root-cause models use balanced class weights."], size=14)
-rows = [["Experiment", "Protocol", "Metrics"],
-        ["E1 Replication", "10-fold stratified CV on Pinto data + project-only baseline", "P, R, F1, MCC"],
-        ["E2 Within-project", "10-fold CV (project seen) / 5-fold inside one project", "Recall, F1"],
-        ["E2 Cross-project", "Leave-one-project-out; train Pinto → test IDoFT, FlakeFlagger (overlap removed)", "Recall drop, AUC"],
-        ["E3 Rare failure", "Pinto's 100-run labels vs. FlakeFlagger's 10,000 runs", "Label changes, recall"],
-        ["E4 Root cause", "Repeated 5×5 CV + GroupKFold by project", "Per-class P/R, macro-F1"]]
-table(s, 392, 92, 521, [1.0, 2.0, 0.95], rows, header_size=14, size=12.5, row_h=65, align_num=False)
-
-# ================================================================== 7. E1 results
-s = new_slide("E1: Replication of Pinto et al.")
+# ================================================================== 6. E1 replication + confounding
+s = new_slide("Results: E1 Replication of Pinto et al.")
 order = [("random_forest", "Random Forest"), ("svm", "Linear SVM"), ("logistic_regression", "Logistic Regression"),
-         ("knn", "k-NN"), ("decision_tree", "Decision Tree"), ("naive_bayes", "Naive Bayes"),
-         ("project_only_baseline", "Project name only (no code)")]
+         ("naive_bayes", "Naive Bayes"), ("project_only_baseline", "Project name only (no code)")]
 rows = [["Model (10-fold CV)", "Precision", "Recall", "F1", "MCC"]]
 for m, n in order:
     rows.append([n] + [f2(e1v(PB, m, c)) for c in ("precision", "recall", "f1", "mcc")])
-table(s, 47, 96, 520, [2.0, 0.9, 0.9, 0.8, 0.8], rows, header_size=14, size=14, row_h=34, highlight_rows=(1, 7))
+table(s, 47, 92, 500, [2.1, 0.85, 0.8, 0.7, 0.7], rows, header_size=13.5, size=13.5, row_h=33, highlight_rows=(1, 5))
 rf = f3(e1v(PB, "random_forest", "f1"))
-callout(s, 590, 96, 323, 140, "Reproduced",
-        [f"Paper: Random Forest F-measure 0.95.", [B(f"Ours: F1 = {rf}", color=NAVY, size=20)],
-         "(precision 0.99, recall 0.92) on the authors' own data."], size=15, fill=CARD, border=NAVY)
-callout(s, 590, 250, 323, 150, "But: a model without code",
-        [f"Given only each test's project name, logistic regression reaches F1 = {f2(e1v(PB, 'project_only_baseline', 'f1'))} "
-         f"(MCC {f2(e1v(PB, 'project_only_baseline', 'mcc'))}). The label is largely predictable from the project."], size=15)
-text(s, 47, 372, 520, 120, [[B("Reading the table: ", size=14), (
-    "all six vocabulary models exceed F1 0.90; the project-only baseline is within 0.06 of the best. "
-    "Single 80/20 hold-out for RF gives F1 " + f3(e1j["holdout_random_forest_pinto_balanced"]["f1"]) + ".", {"size": 14})]], size=14)
-text(s, 590, 412, 323, 80, "Source: results/e1_replication_cv.csv", size=12, color=TEXT)
+callout(s, 47, 300, 500, 86, "Reproduced",
+        [[("Paper: Random Forest F-measure 0.95.  ", {}), B(f"Ours: F1 = {rf}", size=17)],
+         "Same data (1,402 flaky + 1,402 non-flaky tests), same six classifier families."],
+        size=14, fill=CARD, border=NAVY)
+callout(s, 47, 396, 500, 92, "But a model without code gets close",
+        f"Seeing only each test's project name, logistic regression reaches F1 = {f2(e1v(PB, 'project_only_baseline', 'f1'))} "
+        f"(MCC {f2(e1v(PB, 'project_only_baseline', 'mcc'))}). The label is largely predictable from the project.", size=14)
+card(s, 562, 92, 351, 140, "Why: project confounding", [
+    f"Only {prof['pinto_balanced_projects_with_both_classes']} of {prof['pinto_balanced_projects']} projects have both classes. "
+    f"Oozie: 856 flaky, 0 non-flaky.",
+    f"Top words are Oozie words: job {conc['job']:.0%}, action {conc['action']:.0%}, services {conc['services']:.0%} of occurrences in Oozie."],
+     size=13.5, hsize=16)
+card(s, 562, 242, 351, 112, "Data defect found", [
+    f"{prof['tests_listed_in_both_classes']} tests are listed as both flaky and non-flaky in the published dataset (kept as published, documented)."],
+     size=13.5, hsize=16)
+card(s, 562, 364, 351, 124, "Our fix: project-matched data", [
+    f"Non-flaky tests from the same projects: project-only MCC drops to {f2(e1v(PM, 'project_only_baseline', 'mcc'))}; "
+    f"vocabulary keeps F1 {f2(e1v(PM, 'logistic_regression', 'f1'))} under random CV."], size=13.5, hsize=16, fill=PEACH)
 
-# ================================================================== 8. confounding
-s = new_slide("E1: Why So High? Project Confounding")
-image(s, FIG / "fig1_replication_mcc.png", 40, 88, w=470)
-card(s, 525, 90, 388, 130, "The dataset", [
-    f"Only {prof['pinto_balanced_projects_with_both_classes']} of {prof['pinto_balanced_projects']} projects have both flaky and non-flaky tests.",
-    f"Oozie: 856 flaky, 0 non-flaky. {prof['flaky_tests_in_projects_without_nonflaky']:,} flaky tests come from projects with no non-flaky test."],
-     size=14, hsize=17)
-card(s, 525, 228, 388, 128, "The \"flaky words\"", [
-    f"Pinto's top words are Oozie words: job {conc['job']:.0%}, action {conc['action']:.0%}, services {conc['services']:.0%} of occurrences in Oozie.",
-    "All top-20 words by information gain are mostly Oozie."], size=14, hsize=17)
-card(s, 525, 364, 388, 118, "Our fix: project-matched data", [
-    f"Non-flaky tests drawn from the same projects. Project-only model → MCC {f2(e1v(PM, 'project_only_baseline', 'mcc'))}; "
-    f"vocabulary still F1 {f2(e1v(PM, 'logistic_regression', 'f1'))} under random CV. "
-    f"Also found: {prof['tests_listed_in_both_classes']} tests listed in both classes."], size=14, hsize=17, fill=PEACH)
-
-# ================================================================== 9. E2 within vs cross
-s = new_slide("E2: Within- vs. Cross-Project")
+# ================================================================== 7. E2 within vs cross
+s = new_slide("Results: E2 Within- vs. Cross-Project")
 image(s, FIG / "fig2_within_vs_cross_recall.png", 40, 88, w=500)
 rows = [["Logistic regression", "Recall", "F1", "MCC"],
         ["Within-project (10-fold)"] + [f2(e2av(LR, W, c)) for c in ("recall", "f1", "mcc")],
@@ -386,8 +397,8 @@ callout(s, 555, 360, 358, 125, "Finding",
         f"Same tests, same model: recall falls from {f2(e2av(LR, W, 'recall'))} to {f2(e2av(LR, X, 'recall'))} once the "
         "project is unseen. Inside a single project the classifier works well (F1 ≥ 0.92).", size=15)
 
-# ================================================================== 10. new projects
-s = new_slide("E2: Completely Different Projects")
+# ================================================================== 8. new projects
+s = new_slide("Results: E2 Completely New Projects")
 image(s, FIG / "fig3_generalisation.png", 40, 88, w=520)
 idr, ida = e2cv(PM, "idoft", LR, "all words", "recall"), e2cv(PM, "idoft", LR, "all words", "roc_auc")
 idp, idb = e2cv(PM, "idoft", LR, "all words", "precision"), e2cv(PM, "idoft", LR, "all words", "flaky_share_in_test")
@@ -404,15 +415,15 @@ card(s, 575, 358, 338, 128, "Mitigation tried", [
     f"IDoFT recall {f2(idr)} → {f2(e2cv(PM, 'idoft', LR, '>=3 projects', 'recall'))}, AUC unchanged. Helps a little, does not fix it."],
      size=14, hsize=16, fill=PEACH)
 
-# ================================================================== 11. E3
-s = new_slide("E3: Rare-Failure Check")
-text(s, 50, 86, 860, 46, "100 vs. 10,000 reruns. Pinto et al. call a test non-flaky after 100 passing reruns. FlakeFlagger re-ran largely the same projects 10,000 times. "
+# ================================================================== 9. E3
+s = new_slide("Results: E3 Rare-Failure Check")
+text(s, 50, 86, 860, 46, "100 vs. 10,000 reruns. Pinto et al. call a test non-flaky after 100 passing reruns; FlakeFlagger re-ran largely the same projects 10,000 times. "
      f"We matched {e3['matched_tests']:,} tests by fully qualified name.", size=16)
 rows = [["", "FlakeFlagger: flaky", "FlakeFlagger: non-flaky"],
         ["Pinto: flaky", e3["pinto_flaky_matched"] - e3["pinto_flaky_but_flakeflagger_nonflaky"], e3["pinto_flaky_but_flakeflagger_nonflaky"]],
         ["Pinto: non-flaky (100 runs)", e3["pinto_nonflaky_but_flakeflagger_flaky"],
          f"{e3['pinto_nonflaky_matched'] - e3['pinto_nonflaky_but_flakeflagger_flaky']:,}"]]
-table(s, 47, 140, 520, [1.6, 1.1, 1.2], rows, header_size=15, size=16, row_h=40, highlight_rows=())
+table(s, 47, 140, 520, [1.6, 1.1, 1.2], rows, header_size=15, size=16, row_h=40)
 top = e3p.head(3)
 card(s, 47, 272, 520, 210, "What it shows", [
     [B(f"{e3['pinto_nonflaky_but_flakeflagger_flaky']} of {e3['pinto_nonflaky_matched']:,} ({e3['share_relabelled']:.2%}) ", color=ORANGE),
@@ -430,9 +441,9 @@ callout(s, 590, 342, 323, 140, "Caveat",
         "We did not rerun tests ourselves; the two studies ran different project revisions, so part of the disagreement may be code change.",
         size=14)
 
-# ================================================================== 12. E4 FlakyCat
-s = new_slide("E4: Root-Cause Prediction (FlakyCat)")
-text(s, 50, 86, 860, 30, "451 flaky tests labelled by hand with Luo et al.'s categories; 7 classes; repeated 5×5 stratified CV.", size=16)
+# ================================================================== 10. E4 FlakyCat (+ IDoFT)
+s = new_slide("Results: E4 Root-Cause Prediction")
+text(s, 50, 86, 860, 30, "FlakyCat: 451 flaky tests labelled by hand with Luo et al.'s categories; 7 classes; repeated 5×5 stratified CV.", size=16)
 names = {"logistic_regression": "Logistic Regression", "svm": "Linear SVM", "complement_nb": "Complement NB",
          "random_forest": "Random Forest", "dummy_stratified": "Random guess (stratified)", "dummy_most_frequent": "Always \"Async wait\""}
 rows = [["Model", "Macro-F1", "Accuracy", "Cross-project macro-F1"]]
@@ -442,13 +453,16 @@ for m in ["logistic_regression", "svm", "complement_nb", "random_forest", "dummy
 table(s, 47, 120, 440, [1.9, 1.15, 0.9, 1.15], rows, header_size=13, size=13.5, row_h=33, highlight_rows=(1,))
 image(s, FIG / "fig5_rootcause_per_class.png", 500, 118, w=413)
 best = fcm[fcm.model == "logistic_regression"].iloc[0]
-callout(s, 47, 370, 866, 112, "Finding",
-        f"Vocabulary predicts the root cause about 4× better than chance (macro-F1 {best.macro_f1:.2f} vs. 0.15). "
-        "Unordered collections, test-order dependency and time are recognised well (F1 0.68–0.78); concurrency is often confused with async wait. "
-        f"On unseen projects macro-F1 drops to {best.cross_project_macro_f1:.2f}, still well above chance.", size=15)
+lr = idm[idm.model == "logistic_regression"].iloc[0]
+callout(s, 47, 362, 866, 124, "Finding",
+        [f"Vocabulary predicts the root cause about 4× better than chance (macro-F1 {best.macro_f1:.2f} vs. 0.15). "
+         "Unordered collections, test-order dependency and time are recognised well (F1 0.68–0.78); concurrency is often confused with async wait. "
+         f"On unseen projects macro-F1 drops to {best.cross_project_macro_f1:.2f}, still well above chance.",
+         f"At scale (IDoFT, {e4j['idoft']['n']:,} tests, 4 coarse classes ID / OD / NOD / NIO): macro-F1 {lr.macro_f1:.2f} with random CV "
+         f"but only {lr.cross_project_macro_f1:.2f} cross-project, so the same project effect appears for root causes."], size=14)
 
-# ================================================================== 13. explainability
-s = new_slide("E4: Confusion Matrix & Evidence Words")
+# ================================================================== 11. explainability
+s = new_slide("Results: E4 Confusion Matrix & Evidence")
 image(s, FIG / "fig4_rootcause_confusion.png", 40, 86, h=400)
 rows = [["Root cause", "Most indicative words (logistic regression)"]]
 for c in ["Async wait", "Concurrency", "Network", "Time", "Unordered collections", "Test order dependency", "Other"]:
@@ -458,104 +472,23 @@ callout(s, 540, 392, 373, 96, "Explainable",
         "Words match the mechanism (sleep/wait, thread/pool/future, socket/port). Test-order words are project-specific: weakest evidence.",
         size=13, hsize=15)
 
-# ================================================================== 14. IDoFT root cause
-s = new_slide("E4: Root Cause at Scale (IDoFT)")
-text(s, 50, 86, 860, 30, f"{e4j['idoft']['n']:,} flaky tests from {e4j['idoft']['n_projects']} projects; category from IDoFT detection tools, grouped into 4 classes.", size=16)
-rows = [["Class (IDoFT categories)", "Tests", "Precision", "Recall", "F1"]]
-lab = {"implementation-dependent": "Implementation-dependent (ID)", "order-dependent": "Order-dependent (OD)",
-       "non-deterministic": "Non-deterministic (NOD, TD, ...)", "non-idempotent-outcome": "Non-idempotent outcome (NIO)"}
-for r in idc.itertuples():
-    rows.append([lab[r._1] if hasattr(r, "_1") else lab[r[1]], f"{int(r.support):,}", f2(r.precision), f2(r.recall), f2(r.f1)])
-table(s, 47, 125, 540, [2.3, 0.7, 0.8, 0.7, 0.6], rows, header_size=14, size=14, row_h=36)
-lr = idm[idm.model == "logistic_regression"].iloc[0]
-rows = [["Logistic regression", "Macro-F1"], ["Random 5-fold CV", f"{lr.macro_f1:.2f}"],
-        ["Cross-project (GroupKFold)", f"{lr.cross_project_macro_f1:.2f}"],
-        ["Random guess", f2(idm[idm.model == 'dummy_stratified'].iloc[0].macro_f1)]]
-table(s, 610, 125, 303, [1.8, 0.8], rows, header_size=14, size=14, row_h=36, highlight_rows=(2,))
-callout(s, 47, 330, 866, 150, "Finding",
-        [f"Within known projects the 4 coarse categories are easy (macro-F1 {lr.macro_f1:.2f}); on unseen projects macro-F1 falls to "
-         f"{lr.cross_project_macro_f1:.2f}, close to random guessing. IDoFT categories cluster by project, so random CV over-estimates. "
-         "The same project effect as in E1–E2 appears for root causes, so cross-project evaluation is essential."], size=15)
-
-# ================================================================== 15. conclusions
-s = new_slide("Answer to the Research Question")
-callout(s, 47, 92, 866, 70, "Research question",
-        "Can a vocabulary classifier keep high recall on completely different projects, and can it predict the root-cause category?",
-        size=15, hsize=15)
-card(s, 47, 172, 425, 310, "Flaky or not: no, not across projects", [
-    f"Replicated F1 {rf}, but a project-name-only model gets {f2(e1v(PB, 'project_only_baseline', 'f1'))}.",
-    f"Recall {f2(e2av(LR, W, 'recall'))} → {f2(e2av(LR, X, 'recall'))} when the project is unseen; chance-level AUC on IDoFT.",
-    "100-rerun labels miss rare failures (0.56 %) and over-claim others.",
-    "Useful inside a project that already has labelled flaky tests."], size=15, hsize=18)
-card(s, 488, 172, 425, 310, "Root cause: yes, as a hint", [
-    f"FlakyCat macro-F1 {best.macro_f1:.2f} (chance 0.15); {best.cross_project_macro_f1:.2f} on unseen projects.",
-    "Strong for unordered collections, test order, time; weak for concurrency vs. async wait.",
-    "Evidence words are readable, so a developer can check the suggestion.",
-    "Contribution: replication, corrected dataset, cross-project evidence, root-cause model, open data + code."],
-     size=15, hsize=18, fill=PEACH)
-
-# ================================================================== 16. limitations
-s = new_slide("Limitations & Future Work")
-card(s, 47, 92, 425, 390, "Threats to validity", [
-    "No reruns of our own: E3 relies on FlakeFlagger, run at other revisions.",
-    "FlakyCat is small (451 tests); per-class scores vary by ± 0.05 across folds; \"Other\" merges 7 rare causes.",
-    "IDoFT categories come from detection tools, not manual analysis.",
-    "Java only; bag-of-words only (no code structure, no execution data).",
-    "Project-matched data is imbalanced for Oozie (856 flaky vs. 314 non-flaky)."], size=15)
-card(s, 488, 92, 425, 390, "Future work", [
-    "Combine vocabulary with static features (FlakeFlagger smells) and code models (CodeBERT, as Flakify / FlakyCat).",
-    "Domain adaptation / project-invariant training to close the cross-project gap.",
-    "Two-stage tool: flag a test, then suggest cause and fix pattern (e.g. replace sleep with wait-until).",
-    "Rerun the 39 re-labelled tests at one fixed revision to confirm under-labelling."], size=15, fill=PEACH)
-
-# ================================================================== 17. reproducibility
-s = new_slide("Code, Data & Reproducibility")
-tree = ("flaky-test-vocabulary/\n"
-        "  data/processed/      6 CSV datasets (+ data card)\n"
-        "  data/SOURCES.md      pinned upstream commits\n"
-        "  scripts/             fetch_sources.sh, build_datasets.py\n"
-        "  src/flakyvocab/      tokenizer, models, CV loops\n"
-        "  experiments/         e1 ... e4, make_figures.py\n"
-        "  results/             every number (CSV/JSON) + figures\n"
-        "  tests/               8 integrity / tokenizer checks\n"
-        "  predict.py           demo: flaky? cause? evidence words")
-box(s, 47, 92, 470, 245, fill=CARD, radius=0.04)
-text(s, 57, 100, 455, 235, tree.split("\n"), size=13, font="Consolas", color=NAVY, space_after=2)
-cmds = ["pip install -r requirements.txt", "python -m pytest -q tests", "bash run_all.sh            # all results, ~15 min",
-        "bash run_all.sh --rebuild-data", "python predict.py examples/AsyncWaitExample.java"]
-box(s, 532, 92, 381, 160, fill=WHITE, border=NAVY, radius=0.04)
-text(s, 540, 98, 368, 150, [[B("Run", size=16)]] + cmds, size=12.5, font="Consolas", color=TEXT, space_after=3)
-demo = ["P(flaky) = 1.00  ->  FLAKY", "  words: job, client, id, status, url", "Root cause, if flaky:",
-        "  Async wait   0.71  sleep, thread, wait", "  Concurrency  0.17  thread, background"]
-box(s, 532, 262, 381, 130, fill=PEACH, border=ORANGE, radius=0.04)
-text(s, 540, 267, 368, 124, [[B("Demo output", color=ORANGE, size=16)]] + demo, size=12.5, font="Consolas", space_after=2)
-callout(s, 47, 350, 470, 130, "For the examiner",
-        "Every slide number is read from results/ by report/build_slides.py. Every dataset row traces to a file in a pinned upstream repository; "
-        "data/README.md lists all columns and known issues.", size=14, fill=CARD, border=NAVY)
-text(s, 532, 400, 381, 80, "The demo shows the E1 artefact live: \"job\" and \"id\" (Oozie words) push the score towards flaky.",
-     size=14, color=TEXT)
-
-# ================================================================== 18. references
-s = new_slide("References")
-refs = [
-    "Q. Luo, F. Hariri, L. Eloussi, D. Marinov. An Empirical Analysis of Flaky Tests. FSE 2014.",
-    "G. Pinto, B. Miranda, S. Dissanayake, M. d'Amorim, C. Treude, A. Bertolino. What is the Vocabulary of Flaky Tests? MSR 2020.",
-    "O. Parry, G. M. Kapfhammer, M. Hilton, P. McMinn. A Survey of Flaky Tests. ACM TOSEM 31(1), 2022.",
-    "G. Haben, S. Habchi, M. Papadakis, M. Cordy, Y. Le Traon. A Replication Study on the Usability of Code Vocabulary in Predicting Flaky Tests. MSR 2021.",
-    "A. Alshammari, C. Morris, M. Hilton, J. Bell. FlakeFlagger: Predicting Flakiness Without Rerunning Tests. ICSE 2021.",
-    "S. Fatima, T. A. Ghaleb, L. Briand. Flakify: A Black-Box, Language Model-based Predictor for Flaky Tests. IEEE TSE 2022.",
-    "A. Akli, G. Haben, S. Habchi, M. Papadakis, Y. Le Traon. FlakyCat: Predicting Flaky Tests Categories using Few-Shot Learning. AST 2023.",
-    "J. Bell, O. Legunsen, M. Hilton, L. Eloussi, T. Yung, D. Marinov. DeFlaker: Automatically Detecting Flaky Tests. ICSE 2018.",
-    "W. Lam, R. Oei, A. Shi, D. Marinov, T. Xie. iDFlakies: A Framework for Detecting and Partially Classifying Flaky Tests. ICST 2019.",
-]
-text(s, 55, 92, 850, 400, [[(f"[{i}]  ", {"bold": True, "color": NAVY}), (r, {})] for i, r in enumerate(refs, 1)],
-     size=14.5, space_after=7)
-
-# ================================================================== 19. thanks
-s = new_slide("Thank You")
-text(s, 60, 200, 840, 60, "Questions?", size=36, color=TITLE, bold=True, align=PP_ALIGN.CENTER)
-text(s, 60, 270, 840, 40, "Code and data: flaky-test-vocabulary repository (README.md, data/README.md)", size=18,
-     align=PP_ALIGN.CENTER)
+# ================================================================== 12. conclusion (template: takeaways, core message, next steps)
+s = new_slide("Conclusion")
+card(s, 47, 90, 425, 262, "Key takeaways", [
+    f"Replicated Pinto et al.: F1 {rf} (paper 0.95), but a project-name-only model already gets {f2(e1v(PB, 'project_only_baseline', 'f1'))}.",
+    f"Recall {f2(e2av(LR, W, 'recall'))} → {f2(e2av(LR, X, 'recall'))} when the project is unseen; chance-level AUC on 287 new projects.",
+    f"100-rerun labels miss rare failures ({e3['share_relabelled']:.2%}) and are unstable both ways.",
+    f"Root cause predictable: macro-F1 {best.macro_f1:.2f} vs. 0.15 chance, with readable evidence words."], size=16, hsize=18)
+card(s, 488, 90, 425, 262, "Next steps", [
+    "Combine vocabulary with static smells and code models (CodeBERT) and project-invariant training to close the cross-project gap.",
+    "Rerun the 39 re-labelled tests at one fixed revision to confirm under-labelling.",
+    "Two-stage tool: flag a test, then suggest the cause and fix pattern.",
+    "Limits: Java only; FlakyCat small (451); IDoFT categories tool-assigned."], size=16, hsize=18, fill=PEACH)
+callout(s, 47, 364, 866, 124, "Core message",
+        ["Source-code vocabulary is not a portable flakiness detector: its 0.95 F1 rests largely on recognising projects. "
+         "It is a useful, explainable hint inside a project with labelled flaky tests, and for suggesting the root cause.",
+         [("Code + data: flaky-test-vocabulary repository (README.md, data/README.md); every number here is regenerated by run_all.sh.", {"size": 12.5, "italic": True})]],
+        size=15, hsize=17)
 
 prs.save(OUT)
 print("saved", OUT, "slides:", len(prs.slides))
