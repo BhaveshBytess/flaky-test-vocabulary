@@ -28,6 +28,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 EXT = ROOT / "external"
 OUT = ROOT / "data" / "processed"
+GZ = {"method": "gzip", "mtime": 0}  # fixed gzip timestamp -> byte-identical rebuilds
 MSR4FLAKINESS_SHA = "7b68ddf3ba3ec7f23c0de77e42d5837e39113345"  # pinned, see data/SOURCES.md
 
 
@@ -260,12 +261,12 @@ def main() -> None:
     files = read_msr4flakiness()
     bal, pool = build_pinto(files)
     bal.to_csv(OUT / "pinto_balanced.csv", index=False, quoting=csv.QUOTE_NONNUMERIC)
-    pool.to_csv(OUT / "pinto_nonflaky_pool.csv.gz", index=False, quoting=csv.QUOTE_NONNUMERIC)
+    pool.to_csv(OUT / "pinto_nonflaky_pool.csv.gz", index=False, quoting=csv.QUOTE_NONNUMERIC, compression=GZ)
     pm = build_project_matched(bal, pool)
     pm.to_csv(OUT / "pinto_project_matched.csv", index=False, quoting=csv.QUOTE_NONNUMERIC)
     print(f"pinto_project_matched {len(pm):>4} rows  flaky={pm.label.sum()}  non-flaky={int((pm.label==0).sum())}")
     ff = build_flakeflagger()
-    ff.to_csv(OUT / "flakeflagger.csv.gz", index=False, quoting=csv.QUOTE_NONNUMERIC)
+    ff.to_csv(OUT / "flakeflagger.csv.gz", index=False, quoting=csv.QUOTE_NONNUMERIC, compression=GZ)
     idoft = build_idoft()
     idoft.to_csv(OUT / "idoft_external.csv", index=False, quoting=csv.QUOTE_NONNUMERIC)
     fc = build_flakycat()

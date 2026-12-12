@@ -369,6 +369,7 @@
     "pinto_balanced_projects_with_both_classes": 5,
     "pinto_balanced_projects": 22,
     "flaky_tests_in_projects_without_nonflaky": 1145,
+    "tests_listed_in_both_classes": 9,
     "duplicate_code_rows": 29,
     "duplicate_code_groups_with_conflicting_labels": 0
   }
