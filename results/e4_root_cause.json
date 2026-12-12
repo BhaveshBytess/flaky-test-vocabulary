@@ -1,0 +1,232 @@
+{
+  "flakycat": {
+    "models": [
+      {
+        "dataset": "flakycat",
+        "model": "logistic_regression",
+        "macro_f1": 0.585790265107831,
+        "macro_f1_sd": 0.0505909539019737,
+        "weighted_f1": 0.6271358639221573,
+        "accuracy": 0.6381929181929181,
+        "cross_project_macro_f1": 0.4790639907205126,
+        "cross_project_accuracy": 0.5011477411477412
+      },
+      {
+        "dataset": "flakycat",
+        "model": "svm",
+        "macro_f1": 0.5837289824507482,
+        "macro_f1_sd": 0.058342312821278004,
+        "weighted_f1": 0.6243907450732064,
+        "accuracy": 0.6346227106227106,
+        "cross_project_macro_f1": 0.45747120328312113,
+        "cross_project_accuracy": 0.4878144078144079
+      },
+      {
+        "dataset": "flakycat",
+        "model": "random_forest",
+        "macro_f1": 0.4993682844979469,
+        "macro_f1_sd": 0.05137264901516635,
+        "weighted_f1": 0.5534003682629681,
+        "accuracy": 0.6058119658119658,
+        "cross_project_macro_f1": 0.37040548041138477,
+        "cross_project_accuracy": 0.4809279609279609
+      },
+      {
+        "dataset": "flakycat",
+        "model": "complement_nb",
+        "macro_f1": 0.5303521077330311,
+        "macro_f1_sd": 0.04775119419768459,
+        "weighted_f1": 0.5752692819975744,
+        "accuracy": 0.5818168498168498,
+        "cross_project_macro_f1": 0.39505360900202857,
+        "cross_project_accuracy": 0.406007326007326
+      },
+      {
+        "dataset": "flakycat",
+        "model": "dummy_most_frequent",
+        "macro_f1": 0.06200471192974941,
+        "macro_f1_sd": 0.00021417862497322972,
+        "weighted_f1": 0.12030157082630849,
+        "accuracy": 0.2771672771672772,
+        "cross_project_macro_f1": 0.037531328320802006,
+        "cross_project_accuracy": 0.1596825396825397
+      },
+      {
+        "dataset": "flakycat",
+        "model": "dummy_stratified",
+        "macro_f1": 0.15078426792963145,
+        "macro_f1_sd": 0.04204220831523288,
+        "weighted_f1": 0.19073500835940224,
+        "accuracy": 0.1933626373626374,
+        "cross_project_macro_f1": 0.14006569507093783,
+        "cross_project_accuracy": 0.1863003663003663
+      }
+    ],
+    "best_model": "logistic_regression",
+    "per_class": [
+      {
+        "class": "Async wait",
+        "precision": 0.5732484076433121,
+        "recall": 0.72,
+        "f1": 0.6382978723404256,
+        "support": 125
+      },
+      {
+        "class": "Test order dependency",
+        "precision": 0.7731958762886598,
+        "recall": 0.7281553398058253,
+        "f1": 0.75,
+        "support": 103
+      },
+      {
+        "class": "Other",
+        "precision": 0.43902439024390244,
+        "recall": 0.35294117647058826,
+        "f1": 0.391304347826087,
+        "support": 51
+      },
+      {
+        "class": "Unordered collections",
+        "precision": 0.7166666666666667,
+        "recall": 0.8431372549019608,
+        "f1": 0.7747747747747747,
+        "support": 51
+      },
+      {
+        "class": "Concurrency",
+        "precision": 0.43333333333333335,
+        "recall": 0.2708333333333333,
+        "f1": 0.3333333333333333,
+        "support": 48
+      },
+      {
+        "class": "Time",
+        "precision": 0.7428571428571429,
+        "recall": 0.6190476190476191,
+        "f1": 0.6753246753246753,
+        "support": 42
+      },
+      {
+        "class": "Network",
+        "precision": 0.41935483870967744,
+        "recall": 0.41935483870967744,
+        "f1": 0.41935483870967744,
+        "support": 31
+      }
+    ],
+    "n": 451,
+    "class_counts": {
+      "Async wait": 125,
+      "Test order dependency": 103,
+      "Other": 51,
+      "Unordered collections": 51,
+      "Concurrency": 48,
+      "Time": 42,
+      "Network": 31
+    },
+    "n_projects": 167
+  },
+  "idoft": {
+    "models": [
+      {
+        "dataset": "idoft",
+        "model": "logistic_regression",
+        "macro_f1": 0.8531407003696175,
+        "macro_f1_sd": 0.014501297555429227,
+        "weighted_f1": 0.878757613714586,
+        "accuracy": 0.8788961038961038,
+        "cross_project_macro_f1": 0.3194289872149433,
+        "cross_project_accuracy": 0.538961038961039
+      },
+      {
+        "dataset": "idoft",
+        "model": "svm",
+        "macro_f1": 0.8494950928508582,
+        "macro_f1_sd": 0.01339299578829563,
+        "weighted_f1": 0.8768969047358983,
+        "accuracy": 0.8773376623376624,
+        "cross_project_macro_f1": 0.31584994713224646,
+        "cross_project_accuracy": 0.537987012987013
+      },
+      {
+        "dataset": "idoft",
+        "model": "random_forest",
+        "macro_f1": 0.8305741569875369,
+        "macro_f1_sd": 0.014904805172070483,
+        "weighted_f1": 0.8567539863761295,
+        "accuracy": 0.8616883116883117,
+        "cross_project_macro_f1": 0.2531875819007924,
+        "cross_project_accuracy": 0.5350649350649351
+      },
+      {
+        "dataset": "idoft",
+        "model": "complement_nb",
+        "macro_f1": 0.784341857497173,
+        "macro_f1_sd": 0.016789777050853834,
+        "weighted_f1": 0.8204836097358319,
+        "accuracy": 0.8185714285714286,
+        "cross_project_macro_f1": 0.3367647083994861,
+        "cross_project_accuracy": 0.5331168831168831
+      },
+      {
+        "dataset": "idoft",
+        "model": "dummy_most_frequent",
+        "macro_f1": 0.16824635314205114,
+        "macro_f1_sd": 0.00017502200196197124,
+        "weighted_f1": 0.3413003017175097,
+        "accuracy": 0.5071428571428571,
+        "cross_project_macro_f1": 0.16521449332788424,
+        "cross_project_accuracy": 0.5071428571428571
+      },
+      {
+        "dataset": "idoft",
+        "model": "dummy_stratified",
+        "macro_f1": 0.2633702806146513,
+        "macro_f1_sd": 0.01582743730333341,
+        "weighted_f1": 0.3777473651451057,
+        "accuracy": 0.3762987012987013,
+        "cross_project_macro_f1": 0.22451735228875885,
+        "cross_project_accuracy": 0.35324675324675325
+      }
+    ],
+    "best_model": "logistic_regression",
+    "per_class": [
+      {
+        "class": "implementation-dependent",
+        "precision": 0.9222503160556258,
+        "recall": 0.9340588988476313,
+        "f1": 0.928117048346056,
+        "support": 1562
+      },
+      {
+        "class": "order-dependent",
+        "precision": 0.8505494505494505,
+        "recall": 0.8514851485148515,
+        "f1": 0.8510170423309511,
+        "support": 909
+      },
+      {
+        "class": "non-deterministic",
+        "precision": 0.7841726618705036,
+        "recall": 0.7879518072289157,
+        "f1": 0.7860576923076923,
+        "support": 415
+      },
+      {
+        "class": "non-idempotent-outcome",
+        "precision": 0.9239766081871345,
+        "recall": 0.8144329896907216,
+        "f1": 0.8657534246575342,
+        "support": 194
+      }
+    ],
+    "n": 3080,
+    "class_counts": {
+      "implementation-dependent": 1562,
+      "order-dependent": 909,
+      "non-deterministic": 415,
+      "non-idempotent-outcome": 194
+    },
+    "n_projects": 285
+  }
+}
