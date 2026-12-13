@@ -1,6 +1,7 @@
-\chapter{Approach}
+\chapter{Methodology}
+\label{ch:method}
 
-\section{Overview}
+\section{Overview of the Approach}
 Our approach turns the source code of a Java test method into a vector of word weights and feeds it to a
 standard classifier. Figure~\ref{fig:pipeline} shows the pipeline. The same front end (tokenisation and
 vectorisation) serves two tasks: a binary decision, flaky or not, and a multi-class decision on the root cause.
@@ -69,7 +70,7 @@ training tests and document frequency $\mathrm{df}(t)$,
 and each vector is then scaled to unit Euclidean (L2) length. Sublinear term frequency prevents a word that is
 repeated many times from dominating, and the L2 normalisation makes tests of different length comparable.
 
-\section{Classifiers}
+\section{Classification Models}
 For the flaky-or-not task we train six classifiers. Pinto et al.\ evaluated the first five families; logistic
 regression is our addition.
 \begin{itemize}
@@ -81,9 +82,9 @@ regression is our addition.
   \item Logistic Regression with $C=10$.
 \end{itemize}
 For the root-cause task we use logistic regression, linear SVM, Random Forest and Complement Naive Bayes. All
-of them use balanced class weights, except Naive Bayes, which has no such option. Two dummy baselines are
-included: one always predicts the most frequent class, and one predicts at random according to the class
-frequencies (stratified). All models are scikit-learn \cite{pedregosa2011} implementations with the random seed
+of them use balanced class weights, except Naive Bayes, which has no such option. Three baselines are
+included. Two are dummy baselines: one always predicts the most frequent class, and one predicts at random according to the class
+frequencies (stratified). The third is the \emph{project-only baseline}, a logistic regression whose only feature is the one-hot encoded project name; it never sees the test code and measures how much of the result the project alone explains. All models are scikit-learn \cite{pedregosa2011} implementations with the random seed
 fixed to 42, and each model is a single pipeline of vectoriser and classifier, so that the vectoriser is always
 fitted on the training data of a split only.
 
@@ -100,26 +101,22 @@ For the root-cause task with $K=7$ classes, the multinomial (softmax) form is us
   \qquad c=1,\dots,K.
 \end{equation}
 Because the model is linear in the word weights, the words with the largest positive weights for a class are
-the evidence for that class; this is how the key words reported in Chapter~5 are obtained.
+the evidence for that class; this is how the key words reported in Chapter~\ref{ch:experiments} are obtained.
 
-\section{Evaluation Metrics}
-Flaky is the positive class. For the binary task, a true positive (TP) is a flaky test that is found, a false
-positive (FP) is a stable test wrongly flagged as flaky, a false negative (FN) is a flaky test that is missed,
-and a true negative (TN) is a stable test correctly left unflagged. We report
-\begin{align}
-  \text{Precision} &= \frac{TP}{TP+FP}, \qquad \text{Recall} = \frac{TP}{TP+FN},\\
-  F_1 &= \frac{2\cdot\text{Precision}\cdot\text{Recall}}{\text{Precision}+\text{Recall}},\\
-  \text{MCC} &= \frac{TP\cdot TN - FP\cdot FN}{\sqrt{(TP+FP)(TP+FN)(TN+FP)(TN+FN)}}.
-\end{align}
-Recall is the main quantity of interest, because a missed flaky test is the costly error. The Matthews
-correlation coefficient (MCC) is $0$ for a prediction no better than chance and is robust when the classes are
-unbalanced. The ROC-AUC is the area under the curve of recall against the false-positive rate as the decision
-threshold varies; a value of $0.5$ means that the scores do not separate the classes. For the multi-class task
-we report the macro-averaged F1, the unweighted mean of the per-class F1 scores,
-\begin{equation}
-  \text{macro-}F_1 = \frac{1}{K}\sum_{c=1}^{K} F_{1,c},
-\end{equation}
-together with per-class precision and recall. Macro-averaging gives small classes the same weight as large ones.
+\section{Project-Matched Dataset}
+\label{sec:matched}
+While replicating the study we found that the project of a test almost determines its label in the balanced
+dataset of Pinto et al.\ \cite{pinto2020}: only 5 of the 22 projects contain tests of both classes, the
+project Oozie contributes 856 flaky and 0 non-flaky tests, and 1,145 flaky tests come from projects that have
+no non-flaky test in the dataset. A classifier can therefore exploit the project name instead of the test
+itself.
+
+To remove this project shortcut we built a corrected variant. It keeps the same 1,402 flaky tests. For each
+flaky test we draw, with seed 0, one non-flaky test from Pinto's own pool of 44,827 non-flaky tests
+\emph{of the same project}, whenever the pool allows it. Tests listed as flaky are never used as non-flaky.
+The pool of Oozie contains only 314 non-flaky tests and that of Orbit none; the result has 793 non-flaky tests
+and 2,195 tests in total. With this design the project name alone carries no information about the label, so
+a model must learn something about the test itself.
 
 \section{Leakage Control}
 \label{sec:leak}

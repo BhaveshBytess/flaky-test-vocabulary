@@ -1,4 +1,94 @@
-\chapter{Repository and Reproduction}
+\chapter{Additional Data and Figures}
+\label{app:data}
+
+This appendix collects the tables that were moved out of Chapter~\ref{ch:experiments} to keep the main text short, and a summary of the data card.
+
+\section{Strict Within-Project Results (E2b)}
+
+Table~\ref{tab:e2b} gives the results of models trained and tested inside a single project; they are discussed in Section~\ref{sec:e2}.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{E2b: strict within-project 5-fold cross-validation.}
+\label{tab:e2b}
+\begin{tabular}{l l r r r r r}
+\toprule
+Project & Model & Flaky & Non-flaky & Precision & Recall & F1 \\
+\midrule
+Hadoop & Logistic regression & 234 & 234 & 0.923 & 0.922 & 0.921 \\
+ & Random Forest & 234 & 234 & 0.953 & 0.884 & 0.917 \\
+HBase & Logistic regression & 71 & 71 & 0.987 & 0.945 & 0.964 \\
+ & Random Forest & 71 & 71 & 0.987 & 0.930 & 0.957 \\
+OkHttp & Logistic regression & 66 & 66 & 0.971 & 0.970 & 0.970 \\
+ & Random Forest & 66 & 66 & 0.957 & 0.970 & 0.963 \\
+Oozie & Logistic regression & 856 & 314 & 0.996 & 1.000 & 0.998 \\
+ & Random Forest & 856 & 314 & 0.999 & 1.000 & 0.999 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Per-Project Recall (E2a)}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{E2a: per-project recall of logistic regression on the project-matched dataset, for projects with at least 10 flaky tests (data of Figure~\ref{fig:within_cross}). The last two columns are the cross-project regime without and with the vocabulary filter.}
+\label{tab:perproject}
+\begin{tabular}{l r r r}
+\toprule
+Project & Within-project (mixed) & Cross-project & Cross-project, vocab.\ $\geq$ 3 proj. \\
+\midrule
+achilles & 1.00 & 0.60 & 0.64 \\
+hadoop & 0.94 & 0.94 & 0.93 \\
+hbase & 0.94 & 0.82 & 0.79 \\
+ninja & 0.94 & 0.83 & 0.78 \\
+okhttp & 0.98 & 0.62 & 0.64 \\
+oozie & 0.99 & 0.61 & 0.59 \\
+oryx & 0.92 & 0.85 & 0.77 \\
+spring-boot & 0.93 & 0.43 & 0.50 \\
+togglz & 0.82 & 0.45 & 0.45 \\
+wro4j & 0.70 & 0.10 & 0.00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{IDoFT Per-Class Results (E4)}
+
+Table~\ref{tab:idoftclass} gives the per-class results for the four IDoFT root-cause groups; they are discussed in Section~\ref{sec:e4}.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{E4 on IDoFT: per-class results of logistic regression (single 5-fold run, random split).}
+\label{tab:idoftclass}
+\begin{tabular}{l r r r r}
+\toprule
+Group & Precision & Recall & F1 & Support \\
+\midrule
+implementation-dependent & 0.922 & 0.934 & 0.928 & 1,562 \\
+order-dependent & 0.850 & 0.852 & 0.851 & 909 \\
+non-deterministic & 0.784 & 0.788 & 0.786 & 415 \\
+non-idempotent-outcome & 0.924 & 0.814 & 0.866 & 194 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Data Card Summary}
+\label{sec:datacard}
+
+All processed files are plain CSV (some gzip-compressed). Four columns are common to all datasets:
+
+\begin{itemize}
+  \item \texttt{test\_id}: fully qualified test name \path{package.Class.method} (IDoFT: \path{project:Class.method});
+  \item \texttt{project}: open-source project of the test (lower case);
+  \item \texttt{label}: 1 for flaky and 0 for non-flaky, as given by the source dataset;
+  \item \texttt{code}: source code of the test method, as distributed by the source dataset.
+\end{itemize}
+Further columns are \texttt{subset} (Pinto datasets), \texttt{idoft\_category} and \texttt{root\_cause\_group} (IDoFT), and \texttt{category} and \texttt{category\_7} (FlakyCat). The data card \texttt{data/README.md} documents every file and the known issues.
+
+
+\chapter{Code Snippets and Repository}
 \label{app:repo}
 
 All code, processed data and results of this project are available at \repourl. Every number in this report is produced by the scripts in the repository.
@@ -38,17 +128,30 @@ python predict.py examples/AsyncWaitExample.java
 
 The full run takes about 8 minutes on a laptop CPU. The processed data are committed to the repository, so the experiments run without downloading anything; \texttt{--rebuild-data} fetches the four upstream repositories (about 450 MB) at the pinned commits and rebuilds \texttt{data/processed/} byte for byte.
 
-\section{Data Card Summary}
 
-All processed files are plain CSV (some gzip-compressed). Four columns are common to all datasets:
+\section{Tokenizer}
 
-\begin{itemize}
-  \item \texttt{test\_id}: fully qualified test name \path{package.Class.method} (IDoFT: \path{project:Class.method});
-  \item \texttt{project}: open-source project of the test (lower case);
-  \item \texttt{label}: 1 for flaky and 0 for non-flaky, as given by the source dataset;
-  \item \texttt{code}: source code of the test method, as distributed by the source dataset.
-\end{itemize}
-Further columns are \texttt{subset} (Pinto datasets), \texttt{idoft\_category} and \texttt{root\_cause\_group} (IDoFT), and \texttt{category} and \texttt{category\_7} (FlakyCat). The data card \texttt{data/README.md} documents every file and the known issues.
+Listing~\ref{lst:tokapp} shows the tokenizer of \texttt{src/flakyvocab/tokenize.py}, which is described in Chapter~\ref{ch:method}.
+
+\begin{lstlisting}[language=Python,caption={The tokenizer (shortened; docstrings removed).},label={lst:tokapp}]
+_WORD = re.compile(r"[A-Za-z_$][A-Za-z0-9_$]*")
+_CAMEL = re.compile(r"[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+|\d+")
+
+def split_identifier(word):
+    parts = []
+    for chunk in re.split(r"[_$]+", word):
+        parts.extend(_CAMEL.findall(chunk))
+    return [p.lower() for p in parts
+            if len(p) > 1 and not p.isdigit()]
+
+def tokenize(code):
+    tokens = []
+    for word in _WORD.findall(code or ""):
+        tokens.extend(split_identifier(word))
+    return tokens
+\end{lstlisting}
+
+The model factory and the cross-validation loop are shown in Chapter~\ref{ch:design}.
 
 \section{Demonstration of the Predictor}
 

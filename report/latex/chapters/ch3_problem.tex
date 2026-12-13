@@ -1,0 +1,39 @@
+\chapter{Problem Statement and Objectives}
+\label{ch:problem}
+
+\section{Problem Statement}
+We study the following problem. Given the source code of a single Java test method, (i)~decide whether the
+test is flaky using only the words in its code, (ii)~determine how this decision degrades when the test comes
+from a project that the model has never seen, and (iii)~predict the root-cause category of a test known to be
+flaky, together with the words that support the prediction.
+
+\section{Objectives}
+The work has three measurable objectives, together with a fourth objective on openness.
+\begin{enumerate}
+  \item[\textbf{O1}] \textbf{Reproduce} the vocabulary-based classifier of Pinto et al.\ \cite{pinto2020} on
+        their data and compare our F1 with the value reported in the paper (approximately 0.95).
+  \item[\textbf{O2}] \textbf{Measure recall} of the flaky-test classifier within a project, across projects and
+        on completely new projects, using the same tests under different splitting rules.
+  \item[\textbf{O3}] \textbf{Predict the root cause} of flakiness, reporting per-class precision and recall and
+        the macro-F1 against a chance baseline, and list the words that drive each prediction.
+  \item[\textbf{O4}] \textbf{Release} the code and data openly, so that every number in this report can be
+        regenerated.
+\end{enumerate}
+
+\section{Research Questions}
+The main research question of this project is:
+\begin{quote}
+\textit{Can a classifier trained on the words in test code still work on completely different projects, and can it
+also predict the root cause (e.g.\ concurrency, test order) instead of just flaky or not?}
+\end{quote}
+We decompose it into three research questions, each answered by one or more of the experiments E1--E4, which
+are described in Chapter~\ref{ch:experiments}.
+\begin{description}
+  \item[RQ1] Does the vocabulary classifier keep its recall on unseen projects? This is answered by E1
+        (replication and check for project effects) and E2 (within-project, cross-project and new-project
+        evaluation).
+  \item[RQ2] Are labels based on 100 reruns reliable for rarely failing tests? This is answered by E3
+        (rare-failure label check).
+  \item[RQ3] Can the vocabulary predict the root-cause category, and with which evidence words? This is
+        answered by E4 (root-cause prediction).
+\end{description}

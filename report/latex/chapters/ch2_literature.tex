@@ -1,6 +1,9 @@
-\chapter{Literature Review and Gap Identified}
+\chapter{Literature Review}
+\label{ch:lit}
 
-\section{Flaky Tests and Their Causes}
+\section{Related Work}
+
+\subsection{Flaky Tests and Their Causes}
 The first large empirical study of flaky tests is by Luo et al.\ \cite{luo2014}, who analysed 201 commits
 that fixed flaky tests in 51 open-source projects and classified the causes. Their categories form the
 standard taxonomy and are the basis of our root-cause labels. In brief:
@@ -21,7 +24,7 @@ standard taxonomy and are the basis of our root-cause labels. In brief:
 Parry et al.\ \cite{parry2022} survey the research on flaky tests (76 papers) and provide the general
 background on causes, detection and mitigation that we rely on.
 
-\section{Detecting Flaky Tests by Rerunning}
+\subsection{Detecting Flaky Tests by Rerunning}
 Most detection techniques observe the test under repeated or varied execution. DeFlaker \cite{bell2018}
 detects flaky failures during normal development. iDFlakies \cite{lam2019} targets order-dependent
 tests, which it finds by running the tests of a suite in different orders. NonDex \cite{gyori2016}
@@ -30,7 +33,7 @@ such as the iteration order of a hash map. FlakeFlagger \cite{alshammari2021} re
 many projects 10,000 times to label flaky tests. All these approaches share one property: a test is labelled
 by what it did in the runs that were observed. A flaky test that did not fail in any run cannot be recognised.
 
-\section{Predicting Flakiness Statically}
+\subsection{Predicting Flakiness Statically}
 Rerunning is costly, so several authors predict flakiness from the test itself. Pinto et al.\ \cite{pinto2020}
 treated the source code of a test as a bag of words and trained classifiers on it. Their best classifier, a
 Random Forest, obtained an F-measure of 0.95, and they reported that words such as ``job'', ``action'' and
@@ -39,16 +42,17 @@ a different vocabulary, but it does not explain why a test is flaky.
 
 Haben et al.\ \cite{haben2021} replicated the vocabulary study. They reproduced the original result but found
 that performance drops when the classifier is evaluated on other projects, that is, in a cross-project setting.
-FlakeFlagger \cite{alshammari2021} predicts flakiness from a set of features, and Flakify \cite{fatima2022} fine-tunes the language model CodeBERT on test code to
-predict flakiness. Like \cite{pinto2020}, both aim at the flaky-or-not decision.
+FlakeFlagger \cite{alshammari2021} predicts flakiness from a set of features, and Flakify \cite{fatima2022}
+fine-tunes the language model CodeBERT on test code to predict flakiness. Like \cite{pinto2020}, both aim at
+the flaky-or-not decision.
 
-\section{Predicting the Category of Flakiness}
+\subsection{Predicting the Category of Flakiness}
 Knowing the cause of flakiness helps a developer to repair the test. Akli et al.\ \cite{akli2023} built
 FlakyCat, a dataset of 451 flaky tests categorised manually by cause, and used few-shot learning with
 CodeBERT to predict the category. This is the closest work to our second goal, and its labelled dataset is the
 ground truth that we use for root-cause prediction.
 
-\section{Summary of Related Work}
+\subsection{Summary of Related Work}
 Table~\ref{tab:lit} summarises the papers that are most relevant to this project and how we use each.
 
 \begin{table}[htbp]
@@ -70,9 +74,10 @@ Akli et al.\ 2023 \cite{akli2023} & Labelled 451 flaky tests by cause & Dataset 
 \end{tabularx}
 \end{table}
 
-\section{Gaps Identified}
+\section{Research Gaps}
 Three gaps emerge from the literature, and each is addressed by one or more of our experiments (E1--E4,
-described in Chapter~4).
+described in Chapter~\ref{ch:experiments}). The research questions that follow from these gaps are stated in
+Chapter~\ref{ch:problem}.
 \begin{enumerate}
   \item \textbf{Results are weaker on other data.} The high F-measure of the vocabulary approach was obtained on
         one collection of projects, and a replication reports lower recall elsewhere \cite{haben2021}. It is not
@@ -87,9 +92,3 @@ described in Chapter~4).
         a test is flaky. Cause categories exist \cite{luo2014}, and category prediction has been studied with
         code models \cite{akli2023}, but the vocabulary approach itself reports no cause. This gap is addressed by E4.
 \end{enumerate}
-
-\section{Research Question}
-\begin{quote}
-\textit{Can a classifier trained on the words in test code still work on completely different projects, and can it
-also predict the root cause (e.g.\ concurrency, test order) instead of just flaky or not?}
-\end{quote}

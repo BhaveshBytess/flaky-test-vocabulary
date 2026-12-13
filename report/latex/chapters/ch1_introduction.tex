@@ -1,4 +1,5 @@
 \chapter{Introduction}
+\label{ch:intro}
 
 \section{Background}
 Automated tests are the main safety net of modern software development. In continuous integration (CI),
@@ -13,7 +14,7 @@ that does not exist. Failed builds are often rerun, which consumes machine time.
 to ignore failures, and a real defect may then be dismissed as ``just another flaky test''. Flakiness is
 therefore both a cost in effort and a threat to the trust placed in the test suite.
 
-\section{Motivation}
+\section{Motivation and Objectives}
 The direct way to find a flaky test is to rerun it many times and look for a change in outcome. This is
 costly for large suites, and a test that fails rarely may still pass every rerun. This has motivated
 approaches that predict flakiness without running the test. Pinto et al.\ \cite{pinto2020} showed that the
@@ -27,22 +28,31 @@ situation a practitioner faces when adopting such a tool. Second, the prediction
 \emph{flaky} or \emph{not flaky} but not \emph{why}. A developer who must repair a flaky test benefits more
 from knowing the likely cause, for example a concurrency problem or a dependency on test order.
 
-\section{Problem Statement}
-We study the following problem. Given the source code of a single Java test method, (i)~decide whether the
-test is flaky using only the words in its code, (ii)~determine how this decision degrades when the test comes
-from a project that the model has never seen, and (iii)~predict the root-cause category of a test known to be
-flaky, together with the words that support the prediction.
+The work therefore has three objectives. We \textbf{reproduce} the vocabulary-based classifier of Pinto et
+al., we \textbf{measure its recall} within a project, across projects and on completely new projects, and we
+\textbf{predict the root cause} of flakiness together with the words that support each prediction. The
+objectives are stated in detail in Chapter~\ref{ch:problem}.
 
-\section{Objectives}
-The work has three measurable objectives.
-\begin{enumerate}
-  \item \textbf{Reproduce} the vocabulary-based classifier of Pinto et al.\ on their data and compare our
-        F1 with the value reported in the paper.
-  \item \textbf{Measure recall} of the flaky-test classifier within a project, across projects and on
-        completely new projects, using the same tests under different splitting rules.
-  \item \textbf{Predict the root cause} of flakiness, reporting per-class precision and recall and the
-        macro-F1 against a chance baseline, and list the words that drive each prediction.
-\end{enumerate}
+\section{Scope of the Project}
+The scope of the project is as follows.
+\begin{itemize}
+  \item \textbf{In scope:}
+  \begin{itemize}
+    \item Java test methods, analysed from their source code;
+    \item vocabulary features, that is, the words found in the test code;
+    \item five public datasets;
+    \item the binary decision (flaky or not) and the 7-class root-cause prediction;
+    \item cross-project evaluation, including completely new projects;
+    \item open code and data, available at \repourl.
+  \end{itemize}
+  \item \textbf{Out of scope:}
+  \begin{itemize}
+    \item running tests ourselves: all labels come from public datasets;
+    \item programming languages other than Java;
+    \item code-structure or execution features;
+    \item deployment as a CI tool.
+  \end{itemize}
+\end{itemize}
 
 \section{Contributions}
 The main contributions of this report are as follows.
@@ -62,14 +72,21 @@ The main contributions of this report are as follows.
         \repourl.
 \end{itemize}
 
-\section{Report Organisation}
+\section{Organisation of the Report}
 The remainder of this report is organised as follows.
 \begin{itemize}
-  \item Chapter~2 reviews the literature on flaky tests and identifies the gap that this work addresses.
-  \item Chapter~3 describes our approach: vocabulary extraction, features, classifiers, metrics and
-        leakage control.
-  \item Chapter~4 describes the datasets and the four experiments.
-  \item Chapter~5 presents and discusses the results.
-  \item Chapter~6 concludes the report and lists limitations and future work.
-  \item The appendix describes the repository and how to reproduce the results.
+  \item Chapter~\ref{ch:lit} (Literature Review) reviews the literature on flaky tests and identifies the
+        gaps that this work addresses.
+  \item Chapter~\ref{ch:problem} (Problem Statement and Objectives) defines the problem, the objectives and
+        the research questions.
+  \item Chapter~\ref{ch:method} (Methodology) describes vocabulary extraction, features, classifiers, the
+        project-matched dataset and leakage control.
+  \item Chapter~\ref{ch:design} (System Design and Implementation) describes the design and implementation
+        of the system.
+  \item Chapter~\ref{ch:experiments} (Experimental Setup and Results) describes the datasets, the four
+        experiments, the metrics and the results.
+  \item Chapter~\ref{ch:discussion} (Discussion) interprets the results.
+  \item Chapter~\ref{ch:conclusion} (Conclusion and Future Work) concludes the report and lists limitations
+        and future work.
+  \item The appendices describe the repository and how to reproduce the results (Appendix~\ref{app:repo}).
 \end{itemize}

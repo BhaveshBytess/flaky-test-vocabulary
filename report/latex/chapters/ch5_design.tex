@@ -1,0 +1,174 @@
+\chapter{System Design and Implementation}
+\label{ch:design}
+
+This chapter describes how the system is organised, the tools used to build it, and the implementation details that matter for correctness and reproducibility. The methodological background (tokenisation, features, classifiers and leakage control) is given in Chapter~\ref{ch:method}; here we describe how it is realised in code.
+
+\section{Architecture Design}
+\label{sec:architecture}
+
+The system is a small, script-driven pipeline. Each stage reads files written by the previous stage, so that every number in the report can be traced back to a script and to a pinned upstream commit. Figure~\ref{fig:architecture} shows the modules and the data flow.
+
+\begin{figure}[htbp]
+\centering
+\footnotesize
+\setlength{\fboxsep}{4pt}
+\begin{tabular}{@{}c@{}}
+\fbox{\parbox{0.88\textwidth}{\centering Upstream research repositories (4 repositories, pinned commits; \texttt{scripts/fetch\_sources.sh})}}\\
+$\downarrow$\\
+\fbox{\parbox{0.88\textwidth}{\centering \texttt{scripts/build\_datasets.py}: read, map projects, label, build the project-matched variant}}\\
+$\downarrow$\\
+\fbox{\parbox{0.88\textwidth}{\centering \texttt{data/processed/}: plain CSV files (some gzip-compressed), committed to the repository}}\\
+$\downarrow$\\
+\fbox{\parbox{0.88\textwidth}{\centering Library \texttt{src/flakyvocab}: \texttt{data} (loaders), \texttt{tokenize}, \texttt{models} (model factory), \texttt{evaluate} (cross-validation loops)}}\\
+$\downarrow$\\
+\fbox{\parbox{0.88\textwidth}{\centering \texttt{experiments/}: \texttt{e1\_replication}, \texttt{e2\_generalisation}, \texttt{e3\_rare\_failure}, \texttt{e4\_root\_cause}}}\\
+$\downarrow$\\
+\fbox{\parbox{0.88\textwidth}{\centering \texttt{results/}: CSV and JSON files with every number of the report}}\\
+$\downarrow$\\
+\fbox{\parbox{0.42\textwidth}{\centering \texttt{make\_figures.py}\\figures}}\ \fbox{\parbox{0.42\textwidth}{\centering Report and slides}}\\[4pt]
+\fbox{\parbox{0.88\textwidth}{\centering \texttt{predict.py}: trains logistic regression on \texttt{data/processed/} and explains one test with evidence words}}
+\end{tabular}
+\caption{Architecture and data flow of the system.}
+\label{fig:architecture}
+\end{figure}
+
+The modules have the following responsibilities.
+\begin{itemize}
+  \item \textbf{Data build} (\texttt{scripts/}). \texttt{fetch\_sources.sh} obtains the upstream repositories at pinned commits, and \texttt{build\_datasets.py} converts them into the processed CSV files with the common columns \texttt{test\_id}, \texttt{project}, \texttt{label} and \texttt{code}.
+  \item \textbf{Library} (\texttt{src/flakyvocab/}). \texttt{data.py} loads the processed files, \texttt{tokenize.py} implements the tokenizer, \texttt{models.py} contains the model factory and the metric helpers, and \texttt{evaluate.py} contains the cross-validation loops shared by the experiments.
+  \item \textbf{Experiments} (\texttt{experiments/}). One script per experiment (E1 to E4) writes its tables to \texttt{results/}; \texttt{make\_figures.py} draws the figures from those files.
+  \item \textbf{Predictor} (\texttt{predict.py}). A demonstration that trains logistic regression models on the project-matched and FlakyCat data, predicts one Java test method, and prints the words that pushed the decision.
+  \item \textbf{Tests} (\texttt{tests/test\_pipeline.py}). Eight pytest checks for the tokenizer and for the integrity of the processed datasets.
+\end{itemize}
+
+\section{Tools and Technologies}
+\label{sec:tools}
+
+The system is written in Python~3. Table~\ref{tab:tools} lists the tools; the versions are the minimum versions required in \texttt{requirements.txt}.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Tools and technologies.}
+\label{tab:tools}
+\begin{tabularx}{\textwidth}{l l Y}
+\toprule
+Tool & Minimum version & Use \\
+\midrule
+Python 3 & --- & Implementation language \\
+scikit-learn~\cite{pedregosa2011} & 1.4 & Vectorisers, classifiers, cross-validation and metrics \\
+pandas & 2.1 & Loading and joining the datasets \\
+NumPy & 1.26 & Numerical arrays \\
+matplotlib & 3.8 & Figures of the report \\
+pytest & 8 & Tokenizer tests and dataset integrity checks \\
+openpyxl & 3.1 & Reading the FlakyCat spreadsheet metadata when inspecting upstream data (optional) \\
+python-pptx & 1.0 & Building the presentation slides (optional) \\
+Git and GitHub & --- & Version control, pinned upstream commits, public repository \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Implementation Details}
+\label{sec:implementation}
+
+\subsection{Dataset Build}
+
+All processed datasets are produced by \texttt{scripts/build\_datasets.py}. Three details deserve mention.
+
+\paragraph{Reading msr4flakiness through \texttt{git archive}.}
+The repository of Pinto et al.\ contains file names that are invalid on Windows, so it cannot be checked out there. The repository is therefore cloned without a working tree and the pinned commit is read directly from the Git object store with \texttt{git archive}, as shown in Listing~\ref{lst:archive}.
+
+\begin{lstlisting}[language=Python,caption={Reading the pinned commit without a checkout (shortened).},label={lst:archive}]
+def read_msr4flakiness():
+    repo = EXT / "msr4flakiness"
+    raw = subprocess.run(
+        ["git", "-c", "core.protectNTFS=false", "archive",
+         MSR4FLAKINESS_SHA, "deflaker"],
+        cwd=repo, check=True, capture_output=True).stdout
+    files = {}
+    with tarfile.open(fileobj=io.BytesIO(raw)) as tar:
+        for m in tar.getmembers():
+            if m.isfile():
+                files[m.name] = tar.extractfile(m).read()
+    return files
+\end{lstlisting}
+
+\paragraph{Project mapping.}
+The project of a test is recovered from the rerun lists of the same repository. The same project appears under two names in the lists of Pinto et al., so the build script applies the aliases \texttt{tachyon} $\rightarrow$ \texttt{alluxio} (Tachyon was renamed Alluxio) and \texttt{handlebars} $\rightarrow$ \texttt{handlebars.java}. The data card \texttt{data/README.md} documents the mapping, every file and every known issue. The construction of the project-matched dataset (one non-flaky test per flaky test from the same project, seed 0) is described in Chapter~\ref{ch:method}.
+
+\paragraph{Deterministic output.}
+Compressed files are written with a fixed gzip timestamp (\texttt{mtime} set to 0), so that a rebuild from the pinned commits reproduces every processed file byte for byte.
+
+\subsection{Model Factory}
+
+All models are created by the function \texttt{make\_model} in \texttt{src/flakyvocab/models.py}. Each model is a scikit-learn pipeline of a bag-of-words vectoriser (with the project tokenizer as its analyser), an optional TF-IDF transformer, and a classifier, so that the vocabulary is always learned from training data only. Listing~\ref{lst:factory} shows an excerpt. The hyperparameters are those listed in Chapter~\ref{ch:method}: 300 trees for Random Forest, $C=1$ for the linear SVM, $k=5$ with cosine distance for k-NN, $C=10$ for logistic regression, and the random seed 42 throughout.
+
+\begin{lstlisting}[language=Python,caption={Model factory (shortened).},label={lst:factory}]
+SEED = 42
+
+def _vectorizer(vocabulary=None):
+    # min_df=2 drops words seen in a single training test;
+    # ignored when a vocabulary is fixed
+    return CountVectorizer(analyzer=tokenize,
+                           min_df=1 if vocabulary is not None else 2,
+                           vocabulary=vocabulary, dtype=np.float32)
+
+def make_model(name, vocabulary=None, class_weight=None):
+    vec = _vectorizer(vocabulary)
+    if name == "random_forest":
+        steps = [("bow", vec), ("clf", RandomForestClassifier(
+            n_estimators=300, n_jobs=-1, random_state=SEED,
+            class_weight=class_weight))]
+    elif name == "logistic_regression":
+        steps = [("bow", vec),
+                 ("tfidf", TfidfTransformer(sublinear_tf=True)),
+                 ("clf", LogisticRegression(
+                     C=10.0, max_iter=5000,
+                     class_weight=class_weight))]
+    # ... decision tree, naive Bayes, SVM, k-NN, complement NB
+    return Pipeline(steps)
+\end{lstlisting}
+
+\subsection{Leakage-Safe Cross-Validation}
+
+The function \texttt{run\_binary\_cv} in \texttt{src/flakyvocab/evaluate.py} fits and evaluates one model over a list of pre-computed splits. For each fold it builds a fresh model, so the vectoriser sees only the training fold. When the optional vocabulary filter is requested, the list of admissible words is also computed from the training fold only, by the function \texttt{cross\_project\_vocabulary}, which keeps the words that occur in tests of at least a given number of different training projects. The function returns the metrics of every fold and the out-of-fold predictions. Listing~\ref{lst:cv} shows the core of the loop.
+
+\begin{lstlisting}[language=Python,caption={Leakage-safe cross-validation loop (shortened).},label={lst:cv}]
+def run_binary_cv(df, model_name, splits,
+                  vocab_min_projects=None, class_weight=None):
+    folds, oof = [], []
+    for k, (tr, te) in enumerate(splits):
+        train, test = df.iloc[tr], df.iloc[te]
+        vocab = None
+        if vocab_min_projects:
+            vocab = cross_project_vocabulary(
+                train.code, train.project, vocab_min_projects)
+        model = make_model(model_name, vocabulary=vocab,
+                           class_weight=class_weight)
+        model.fit(train.code, train.label)
+        pred = model.predict(test.code)
+        sc = scores(model, test.code)
+        m = binary_metrics(test.label.values, pred, sc)
+        folds.append(m)
+        oof.append(...)  # test_id, project, label, pred, score, fold
+    return pd.DataFrame(folds), pd.concat(oof)
+\end{lstlisting}
+
+The splits themselves are created by the experiment scripts: stratified 10-fold for E1 and the mixed regime of E2a, leave-one-project-out for the cross-project regime, and, for E4, repeated stratified 5-fold with 5 repeats and 5-fold GroupKFold with the project as group.
+
+\subsection{Root-Cause Script}
+
+The script \texttt{experiments/e4\_root\_cause.py} runs the root-cause experiment for FlakyCat and IDoFT. It builds each model through \texttt{make\_model}, or a scikit-learn dummy classifier for the two baselines, and evaluates it with repeated stratified 5-fold cross-validation (macro-F1 with standard deviation over folds) and with GroupKFold by project. A single stratified 5-fold run of the best model produces the per-class precision, recall and F1, the confusion matrix, and the most indicative words per class, which are read from the coefficients of logistic regression.
+
+\subsection{Reproducibility}
+\label{sec:repro}
+
+Reproducibility was a design goal, and the following measures support it.
+\begin{itemize}
+  \item \textbf{Fixed seeds.} The seed 42 is used for all models and splits, and seed 0 for the project-matched sample.
+  \item \textbf{Pinned commits.} Every upstream repository is used at an exact commit; \texttt{data/SOURCES.md} lists them.
+  \item \textbf{Byte-identical rebuild.} \texttt{scripts/build\_datasets.py} rebuilds all processed CSV files byte for byte from the pinned repositories, using fixed gzip timestamps.
+  \item \textbf{Automated checks.} Eight pytest checks cover the tokenizer and the integrity of the processed datasets.
+  \item \textbf{One-command run.} \texttt{run\_all.sh} runs the checks, the four experiments and the figure script; it takes about 8 minutes on a laptop CPU. With the option \texttt{--rebuild-data} it first fetches the upstream repositories and rebuilds the data.
+\end{itemize}
+The code, data and all results are available at \repourl; Appendix~\ref{app:repo} lists the commands.

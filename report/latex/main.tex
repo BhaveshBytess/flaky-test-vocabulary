@@ -1,14 +1,17 @@
 % =====================================================================
 %  B.Tech Project Report -- Group 40, IIIT Kota
 %  Flaky Tests: Predicting Flakiness and Its Root Cause from Source-Code Vocabulary
-%  Compile: pdflatex main.tex (twice)  -- or upload this folder to Overleaf
+%  Layout follows the IIIT Kota "Project Report Template" (title pages, self-declaration,
+%  certificate, acknowledgement, abstract, lists, Chapters 1-8, references, appendices).
+%  Compile: pdflatex main.tex (twice), or upload to Overleaf.
 % =====================================================================
 \documentclass[12pt,a4paper,oneside]{report}
 
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
-\usepackage{mathptmx}                 % Times New Roman, as in the presentation
-\usepackage[a4paper,left=1.25in,right=1in,top=1in,bottom=1in]{geometry}
+\usepackage{mathptmx}                 % Times New Roman
+% margins taken from the template (top 2.95 cm, bottom 3.36 cm, left 3.00 cm, right 1.89 cm)
+\usepackage[a4paper,top=2.95cm,bottom=3.36cm,left=3.0cm,right=1.89cm,footskip=1.27cm]{geometry}
 \usepackage{setspace}\onehalfspacing
 \usepackage{graphicx}
 \usepackage{booktabs,tabularx,multirow,array,longtable}
@@ -21,114 +24,173 @@
 \usepackage{listings}
 \usepackage{url}
 \usepackage{microtype}
-\usepackage[htt]{hyphenat}   % allow line breaks inside \texttt
+\usepackage[htt]{hyphenat}            % allow line breaks inside \texttt
 \emergencystretch=3em
+\usepackage{tocloft}
 \usepackage[hidelinks]{hyperref}
 
-\definecolor{navy}{HTML}{1F3864}
-\definecolor{iiitorange}{HTML}{ED7D31}
-\definecolor{codebg}{HTML}{EEF2F8}
+\definecolor{codebg}{HTML}{F2F2F2}
 
-\titleformat{\chapter}[display]{\normalfont\bfseries\color{navy}}{\large CHAPTER \thechapter}{6pt}{\LARGE\MakeUppercase}
-\titlespacing*{\chapter}{0pt}{-20pt}{18pt}
-\titleformat{\section}{\normalfont\large\bfseries\color{navy}}{\thesection}{0.8em}{}
-\titleformat{\subsection}{\normalfont\normalsize\bfseries\color{navy}}{\thesubsection}{0.8em}{}
+% ---- chapter headings as in the template: "Chapter N" (20 pt bold) above the title (20 pt bold), left aligned
+\titleformat{\chapter}[display]{\normalfont\bfseries}{\fontsize{20}{24}\selectfont Chapter \thechapter}{10pt}{\fontsize{20}{24}\selectfont}
+\titlespacing*{\chapter}{0pt}{-10pt}{20pt}
+\titleformat{\section}{\normalfont\fontsize{14}{17}\selectfont\bfseries}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalfont\fontsize{12}{15}\selectfont\bfseries}{\thesubsection}{0.8em}{}
 
-\pagestyle{fancy}\fancyhf{}
-\fancyhead[L]{\small\textit{Flaky Tests: Flakiness and Root Cause from Vocabulary}}
-\fancyhead[R]{\small IIIT Kota}
-\fancyfoot[C]{\thepage}
-\renewcommand{\headrulewidth}{0.4pt}
+% ---- front-matter headings: right aligned, 15.5 pt bold (optional [c] = centred)
+\newcommand{\frontheading}[2][r]{%
+  \clearpage\phantomsection\addcontentsline{toc}{chapter}{#2}%
+  \if r#1\begin{flushright}\else\begin{center}\fi
+  {\fontsize{15.5}{19}\selectfont\bfseries #2}%
+  \if r#1\end{flushright}\else\end{center}\fi\vspace{6pt}}
+
+\pagestyle{fancy}\fancyhf{}\fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{0pt}
 \fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{0pt}}
 
 \lstset{basicstyle=\ttfamily\small,backgroundcolor=\color{codebg},frame=single,
-        rulecolor=\color{navy!40},breaklines=true,columns=fullflexible,keywordstyle=\color{navy}\bfseries}
+        breaklines=true,columns=fullflexible,keywordstyle=\bfseries}
 
+\renewcommand{\cftchapleader}{\cftdotfill{\cftdotsep}}
 \newcommand{\repourl}{\url{https://github.com/BhaveshBytess/flaky-test-vocabulary}}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 
+% ---- project details (edit here)
+\newcommand{\projtitle}{Flaky Tests: Predicting Flakiness and Its Root Cause from Source-Code Vocabulary}
+\newcommand{\supname}{Dr. Ritam Sharma}
+\newcommand{\supdesig}{Assistant Professor}          % TODO: confirm designation
+\newcommand{\supdept}{Department of Artificial Intelligence \& Data Engineering}
+\newcommand{\supemail}{\rule{5cm}{0.4pt}@iiitkota.ac.in} % TODO: supervisor e-mail
+\newcommand{\studdept}{DEPARTMENT OF COMPUTER SCIENCE AND ENGINEERING}
+\newcommand{\submonth}{December 2026}
+
+\newcommand{\titlepagebody}{%
+  \centering
+  {\fontsize{20}{26}\selectfont\bfseries \projtitle\par}
+  \vspace{1.2cm}
+  {\fontsize{12}{15}\selectfont Submitted in\\ partial fulfillment of the requirements for the degree of\par}
+  \vspace{0.4cm}
+  {\fontsize{15.5}{19}\selectfont\bfseries Bachelor of Technology\par}
+  \vspace{0.6cm}
+  {\fontsize{14}{17}\selectfont by\par}\vspace{0.3cm}
+  {\fontsize{14}{20}\selectfont\bfseries Achyut Gupta (2023KUCP1158)\\ Karan Sonawane (2023KUCP1153)\par}
+  \vspace{0.8cm}
+  {\fontsize{12}{15}\selectfont Under the Supervision of\par}\vspace{0.2cm}
+  {\fontsize{14}{17}\selectfont\bfseries \supname\par}
+  {\fontsize{14}{17}\selectfont \supdesig\par}
+  \vspace{0.8cm}
+  \includegraphics[width=4.78cm]{figures/iiitk_logo_template.png}\par
+  \vspace{0.6cm}
+  {\fontsize{12.5}{15}\selectfont\bfseries \studdept\par}\vspace{0.1cm}
+  {\fontsize{14}{17}\selectfont\bfseries INDIAN INSTITUTE OF INFORMATION TECHNOLOGY KOTA\par}
+  {\fontsize{14}{17}\selectfont\bfseries \submonth\par}}
+
 \begin{document}
 
-% ------------------------------------------------------------------ title page
+% ------------------------------------------------------------------ cover + inner title page
 \pagenumbering{Alph}
+\begin{titlepage}\titlepagebody\end{titlepage}
+\begin{titlepage}\titlepagebody\end{titlepage}
+
+% ------------------------------------------------------------------ copyright page
 \begin{titlepage}
-\centering
-\includegraphics[width=2.6cm]{figures/iiitk_logo.jpg}\\[0.4cm]
-{\Large\bfseries\color{navy} INDIAN INSTITUTE OF INFORMATION TECHNOLOGY KOTA}\\[0.2cm]
-{\color{iiitorange}\rule{\linewidth}{1.5pt}}\\[0.8cm]
-{\large A Project Report}\\[0.2cm]
-{\large on}\\[0.5cm]
-{\LARGE\bfseries FLAKY TESTS: PREDICTING FLAKINESS AND ITS ROOT CAUSE FROM SOURCE-CODE VOCABULARY}\\[1.0cm]
-{\large Submitted in partial fulfilment of the requirements for the award of the degree of}\\[0.2cm]
-{\large\bfseries Bachelor of Technology}\\[1.0cm]
-{\large By}\\[0.3cm]
-{\large\bfseries Achyut Gupta (2023KUCP1158)}\\[0.15cm]
-{\large\bfseries Karan Sonawane (2023KUCP1153)}\\[1.0cm]
-{\large Under the supervision of}\\[0.2cm]
-{\large\bfseries Dr. Ritam Sharma}\\[0.2cm]
-{\large Dept. of Artificial Intelligence \& Data Engineering}\\[0.1cm]
-{\large Indian Institute of Information Technology Kota}\\[1.0cm]
-{\color{iiitorange}\rule{\linewidth}{1.5pt}}\\[0.2cm]
-{\large\bfseries GROUP \# 40 \hfill December 2026}
+\vspace*{\fill}
+\begin{center}
+{\fontsize{12}{15}\selectfont \copyright\ Indian Institute of Information Technology Kota -- 2026.\\ All rights reserved.}
+\end{center}
+\vspace*{\fill}
 \end{titlepage}
 
 \pagenumbering{roman}
 
+% ------------------------------------------------------------------ self-declaration
+\frontheading{SELF-DECLARATION}
+\noindent We, the undersigned, hereby declare that the project work titled:
+
+\begin{center}\textbf{\projtitle}\end{center}
+
+\noindent submitted to the Department of Computer Science and Engineering in Indian Institute of Information
+Technology Kota, in partial fulfillment of the requirements for the degree of Bachelor of Technology, is a
+record of original work carried out by us under the supervision of \supname.
+
+\noindent We further declare that:
+\begin{itemize}
+  \item \textbf{This project report contains novel and independent work completed solely by the undersigned.}
+  \item \textbf{No part of this work has been plagiarized or copied from any other source without proper
+        acknowledgment, and the similarity index complies with the institute's prescribed norms.}
+  \item \textbf{This work has not been submitted, in full or in part, to any other university or institution
+        for the award of any degree, diploma, or certificate.}
+\end{itemize}
+\noindent We understand that any violation of the above declaration will lead to the rejection of the project
+report and may result in disciplinary action as per the institute's rules.
+
+\noindent We affirm the above statements to be true to the best of our knowledge and belief.
+
+\vspace{0.6cm}
+\noindent Signatures of Project Team Members:\\[0.3cm]
+\begin{tabular}{|c|p{5.2cm}|p{3.4cm}|p{3.6cm}|}
+\hline
+\textbf{S.No.} & \textbf{Name} & \textbf{ID} & \textbf{Signature}\\ \hline
+1 & Achyut Gupta & 2023KUCP1158 & \rule{0pt}{1.0cm}\\ \hline
+2 & Karan Sonawane & 2023KUCP1153 & \rule{0pt}{1.0cm}\\ \hline
+\end{tabular}
+
+\vspace{0.6cm}
+\noindent Date:\\
+Place: Kota
+
 % ------------------------------------------------------------------ certificate
-\chapter*{Certificate}
-\addcontentsline{toc}{chapter}{Certificate}
-This is to certify that the project report entitled \textbf{``Flaky Tests: Predicting Flakiness and Its Root
-Cause from Source-Code Vocabulary''}, submitted by \textbf{Achyut Gupta (2023KUCP1158)} and
-\textbf{Karan Sonawane (2023KUCP1153)} (Group~40), is a record of the work carried out by them under my
-supervision at the Indian Institute of Information Technology Kota, in partial fulfilment of the
-requirements for the award of the degree of Bachelor of Technology.
+\frontheading{Certificate}
+\noindent\textbf{This is to certify that the thesis entitled, ``\projtitle'', submitted by Achyut Gupta
+(2023KUCP1158) and Karan Sonawane (2023KUCP1153) in partial fulfillment of the requirements for the award of
+Bachelor of Technology Degree in Computer Science and Engineering at Indian Institute of Information Technology
+Kota, is a record of bona fide work carried out by them under my supervision.}
 
-\vspace{2.5cm}
-\noindent\begin{tabular}{@{}l}
-\rule{6cm}{0.4pt}\\
-\textbf{Dr. Ritam Sharma}\\
-Dept. of Artificial Intelligence \& Data Engineering\\
-Indian Institute of Information Technology Kota
-\end{tabular}
+\noindent To the best of my knowledge, the matter embodied in this report has not been submitted elsewhere to
+any other university/institute for the award of any other degree.
 
-% ------------------------------------------------------------------ declaration
-\chapter*{Declaration}
-\addcontentsline{toc}{chapter}{Declaration}
-We hereby declare that the work presented in this report is our own and has been carried out under
-the supervision of Dr. Ritam Sharma. Wherever the work of others has been used (papers, datasets and
-software), it has been cited. All datasets used are publicly available research datasets, and all
-code, processed data and results are released in the project repository \repourl.
-
-\vspace{2.5cm}
-\noindent\begin{tabular}{@{}l@{\hspace{3cm}}l}
-\rule{5cm}{0.4pt} & \rule{5cm}{0.4pt}\\
-\textbf{Achyut Gupta} & \textbf{Karan Sonawane}\\
-2023KUCP1158 & 2023KUCP1153
-\end{tabular}
+\vspace{2cm}
+\noindent\textbf{Date:} \hfill \textbf{\supname}\\
+Place: Kota \hfill \supdesig\\
+\mbox{}\hfill \supdept\\
+\mbox{}\hfill Indian Institute of Information Technology Kota\\
+\mbox{}\hfill E-mail: \supemail
 
 % ------------------------------------------------------------------ acknowledgement
-\chapter*{Acknowledgement}
-\addcontentsline{toc}{chapter}{Acknowledgement}
-We are grateful to our supervisor, \textbf{Dr. Ritam Sharma}, for his guidance and feedback throughout
-this project. We thank the Department of Artificial Intelligence \& Data Engineering, IIIT Kota, for
-the facilities provided. We also thank the authors of the msr4flakiness, FlakeFlagger, Flakify, IDoFT and
-FlakyCat studies for publishing their data, without which this work would not have been possible.
+\frontheading{Acknowledgement}
+We are grateful to our supervisor, \textbf{\supname}, for his guidance, encouragement and feedback throughout
+this project. We thank the Department of Computer Science and Engineering and the Department of Artificial
+Intelligence \& Data Engineering, IIIT Kota, for the facilities provided. We also thank the authors of the
+msr4flakiness, FlakeFlagger, Flakify, IDoFT and FlakyCat studies for publishing their data and code, without
+which this work would not have been possible.
 
+\vspace{1.5cm}
+\noindent\hfill Achyut Gupta (2023KUCP1158)\\
+\mbox{}\hfill Karan Sonawane (2023KUCP1153)
+
+% ------------------------------------------------------------------ abstract
 \input{chapters/abstract}
 
+% ------------------------------------------------------------------ lists
+\clearpage
+\renewcommand{\contentsname}{Table of Contents}
 \tableofcontents
+\clearpage\phantomsection\addcontentsline{toc}{chapter}{List of Figures}
 \listoffigures
+\clearpage\phantomsection\addcontentsline{toc}{chapter}{List of Tables}
 \listoftables
+\input{chapters/abbreviations}
 
 \clearpage
 \pagenumbering{arabic}
 
 \input{chapters/ch1_introduction}
 \input{chapters/ch2_literature}
-\input{chapters/ch3_approach}
-\input{chapters/ch4_data_experiments}
-\input{chapters/ch5_results}
-\input{chapters/ch6_conclusion}
+\input{chapters/ch3_problem}
+\input{chapters/ch4_methodology}
+\input{chapters/ch5_design}
+\input{chapters/ch6_experiments}
+\input{chapters/ch7_discussion}
+\input{chapters/ch8_conclusion}
 
 \input{chapters/references}
 

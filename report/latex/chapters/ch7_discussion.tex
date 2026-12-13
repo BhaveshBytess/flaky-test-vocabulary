@@ -1,0 +1,82 @@
+\chapter{Discussion}
+\label{ch:discussion}
+
+This chapter interprets the results of Chapter~\ref{ch:experiments}, relates them to the existing methods discussed in Chapter~\ref{ch:lit}, and states the limits of the study.
+
+\section{Interpretation of Results}
+\label{sec:answer}
+
+Chapter~\ref{ch:problem} split the research question into three parts. We answer them in turn.
+
+\paragraph{RQ1: Does the vocabulary classifier keep its recall on unseen projects?}
+No. The original result is reproduced (Random Forest F1 $=0.952$ against 0.95 reported), but it is largely
+explained by the project: a project-only baseline reaches F1 $=0.90$, and the words that rank highest by
+information gain, such as \emph{job}, \emph{action} and \emph{services}, come almost entirely from Oozie, a
+project that supplies 856 flaky and no non-flaky tests (Section~\ref{sec:whyhigh}). On corrected data the model
+remains accurate within a project (F1 0.92--1.00), but recall for a held-out project falls from 0.97 to 0.67.
+On completely new projects the ROC-AUC is 0.51 on IDoFT, no better than chance, and precision on FlakeFlagger
+is only about 2.7 times the base rate. Restricting the vocabulary to words used in several projects changes
+little. Vocabulary is therefore not a portable flakiness detector, but it is a useful hint inside a project
+that already has labelled flaky tests.
+
+\paragraph{RQ2: Are labels based on 100 reruns reliable for rarely failing tests?}
+Only partly. Of 7,015 tests labelled non-flaky after 100 reruns, 39 (0.56\%) failed in FlakeFlagger's 10,000
+reruns, and in the other direction 73 of 138 tests labelled flaky never failed there. This is evidence, not
+proof, that rerun-based labels are unstable in both directions, because the two studies used different
+project revisions. The vocabulary model flags 33\% of the 39 re-labelled tests against 2.9\% of confirmed-stable
+ones, so it carries some signal about rarely failing tests.
+
+\paragraph{RQ3: Can the vocabulary predict the root-cause category, and with which evidence words?}
+To a useful but limited extent. On manually labelled FlakyCat tests, vocabulary reaches macro-F1 0.59 against
+0.15 for chance, and 0.48 across projects. The coarse IDoFT groups fall from 0.85 under random splits to 0.32
+across projects, which indicates that those categories cluster by project.
+
+\paragraph{Evidence words (RQ3).}
+The words with the highest weight are mostly meaningful for a developer: \emph{sleep}, \emph{wait} and \emph{thread} for async wait; \emph{thread}, \emph{pool} and \emph{future} for concurrency; \emph{socket}, \emph{http} and \emph{port} for network; \emph{time}, \emph{date} and \emph{millis} for time. This is an advantage of a linear bag-of-words model over a black-box model, because a developer can check the reason for a prediction. Some lists, such as those for test order dependency (\emph{naming}, \emph{ais}, \emph{exec}), are less interpretable and may reflect a few projects. The same caution applies to the flakiness output: the demonstration in Appendix~\ref{app:repo} shows that \emph{job} and \emph{id}, the Oozie words, still push a prediction towards flaky. The evidence words show correlation with a class, not causes in the code, and have to be read critically.
+
+\section{Comparison with Existing Methods}
+\label{sec:comparison}
+
+We compare only with what we reproduced or what is stated in the published work, and we do not compare numbers across studies that use different data and protocols. Table~\ref{tab:comparison} summarises the approaches.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Comparison of approaches. ``Evaluated here'' states whether we ran the approach ourselves.}
+\label{tab:comparison}
+\begin{tabularx}{\textwidth}{l Y Y l}
+\toprule
+Approach & Features & Task & Evaluated here? \\
+\midrule
+Pinto et al.\ 2020~\cite{pinto2020} & Vocabulary (bag of words) of the test code & Flaky or not & Yes (E1, E2, E3) \\
+FlakeFlagger~\cite{alshammari2021} & Richer features than vocabulary alone & Flaky or not & No (its dataset is used) \\
+Flakify~\cite{fatima2022} & Code language model of the test code & Flaky or not & No (its data package is used) \\
+FlakyCat~\cite{akli2023} & CodeBERT-based few-shot model & Root-cause category & No (its dataset is used) \\
+This work & Vocabulary (bag of words) & Flaky or not, and root cause & Yes \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Pinto et al.}
+Our replication reaches F1 $=0.952$ with Random Forest, against the 0.95 reported by Pinto et al.~\cite{pinto2020}. The replication therefore succeeds, but our additional baseline and the project-matched dataset show that the score is largely a project effect.
+
+\paragraph{Cross-project performance.}
+The drop that we observe when the project is held out is consistent with the drop reported by Haben et al.~\cite{haben2021} for vocabulary-based detection on other projects. Our contribution is to quantify the drop on the same tests, with and without the project in the training data, and on completely new projects.
+
+\paragraph{FlakeFlagger and Flakify.}
+FlakeFlagger~\cite{alshammari2021} and Flakify~\cite{fatima2022} use richer features or code models than bag-of-words counts. We did not re-run them, so we make no numeric comparison. We use the FlakeFlagger dataset and the Flakify data package as external test sets.
+
+\paragraph{FlakyCat.}
+FlakyCat~\cite{akli2023} predicts the same root-cause categories on the same data with a CodeBERT-based few-shot model. We use a simpler vocabulary model, which has the advantage of readable evidence words, and we report our own numbers without comparing them to the published ones, because the evaluation protocols differ.
+
+\section{Threats to Validity}
+\label{sec:threats}
+
+\paragraph{Internal validity.}
+Our project-matched dataset removes the shortcut through the project name, but other dataset artefacts may remain. Results use one seed (42) for models and seed 0 for the matched sample. The 39 re-labelled tests of E3 are compared across different project revisions, so some may reflect code changes, and we did not rerun any test. The FlakyCat classes are small (31 to 125 tests per class), so per-class numbers are uncertain (about $\pm0.05$ macro-F1 across folds).
+
+\paragraph{External validity.}
+All data are Java tests from open-source projects, and the features are only bag-of-words counts without code structure or execution data. The conclusions may not hold for other languages or for industrial code. Only 8 unseen projects are available for FlakeFlagger, and 83\% of the IDoFT test set is flaky, so the two external sets differ strongly in their base rates.
+
+\paragraph{Construct validity.}
+Labels are only approximations of flakiness: Pinto's non-flaky label means ``passed 100 reruns'', which E3 shows can miss rare failures, and FlakeFlagger's label depends on 10,000 reruns in one environment. FlakyCat labels are manual and may contain disagreement; IDoFT categories come from detection tools and not from root-cause analysis. The ``Other'' class of FlakyCat merges seven different categories. Finally, the evidence words show correlation with a class, not causes in the code.
