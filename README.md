@@ -66,7 +66,7 @@ report/                  final presentation (PDF + PPTX) and the script that bui
 ```bash
 pip install -r requirements.txt
 python -m pytest -q tests          # 8 checks: tokenizer + dataset integrity
-bash run_all.sh                    # all experiments + figures, ~15 min on a laptop CPU
+bash run_all.sh                    # all experiments + figures, ~8 min on a laptop CPU
 bash run_all.sh --rebuild-data     # same, but first re-download sources and rebuild data/processed/
 python predict.py examples/AsyncWaitExample.java
 ```

@@ -1,0 +1,95 @@
+\chapter{Literature Review and Gap Identified}
+
+\section{Flaky Tests and Their Causes}
+The first large empirical study of flaky tests is by Luo et al.\ \cite{luo2014}, who analysed 201 commits
+that fixed flaky tests in 51 open-source projects and classified the causes. Their categories form the
+standard taxonomy and are the basis of our root-cause labels. In brief:
+\begin{itemize}
+  \item \textbf{Async wait}: the test does not wait correctly for an asynchronous call to finish, for
+        example by using a fixed sleep.
+  \item \textbf{Concurrency}: threads interact in an unintended way, such as a data race or a deadlock.
+  \item \textbf{Test order dependency}: the outcome depends on which tests ran before, because of shared state.
+  \item \textbf{Resource leak}: the test or the code under test does not release a resource properly.
+  \item \textbf{Network}: the test depends on the availability or speed of a network or a remote service.
+  \item \textbf{Time}: the test depends on the system clock, time zones or timeouts.
+  \item \textbf{IO}: the test depends on file or other input and output operations behaving consistently.
+  \item \textbf{Randomness}: the test uses random numbers without fixing the seed.
+  \item \textbf{Floating point}: the test compares floating-point results that vary slightly.
+  \item \textbf{Unordered collections}: the test assumes an order for a collection that does not guarantee one,
+        such as a hash set or map.
+\end{itemize}
+Parry et al.\ \cite{parry2022} survey the research on flaky tests (76 papers) and provide the general
+background on causes, detection and mitigation that we rely on.
+
+\section{Detecting Flaky Tests by Rerunning}
+Most detection techniques observe the test under repeated or varied execution. DeFlaker \cite{bell2018}
+detects flaky failures during normal development. iDFlakies \cite{lam2019} targets order-dependent
+tests, which it finds by running the tests of a suite in different orders. NonDex \cite{gyori2016}
+targets implementation-dependent tests, whose result depends on behaviour that a library does not specify,
+such as the iteration order of a hash map. FlakeFlagger \cite{alshammari2021} reran the test suites of
+many projects 10,000 times to label flaky tests. All these approaches share one property: a test is labelled
+by what it did in the runs that were observed. A flaky test that did not fail in any run cannot be recognised.
+
+\section{Predicting Flakiness Statically}
+Rerunning is costly, so several authors predict flakiness from the test itself. Pinto et al.\ \cite{pinto2020}
+treated the source code of a test as a bag of words and trained classifiers on it. Their best classifier, a
+Random Forest, obtained an F-measure of 0.95, and they reported that words such as ``job'', ``action'' and
+``services'' were among the most informative. The work is the base of our study. It shows that flaky tests use
+a different vocabulary, but it does not explain why a test is flaky.
+
+Haben et al.\ \cite{haben2021} replicated the vocabulary study. They reproduced the original result but found
+that performance drops when the classifier is evaluated on other projects, that is, in a cross-project setting.
+FlakeFlagger \cite{alshammari2021} predicts flakiness from a set of features, and Flakify \cite{fatima2022} fine-tunes the language model CodeBERT on test code to
+predict flakiness. Like \cite{pinto2020}, both aim at the flaky-or-not decision.
+
+\section{Predicting the Category of Flakiness}
+Knowing the cause of flakiness helps a developer to repair the test. Akli et al.\ \cite{akli2023} built
+FlakyCat, a dataset of 451 flaky tests categorised manually by cause, and used few-shot learning with
+CodeBERT to predict the category. This is the closest work to our second goal, and its labelled dataset is the
+ground truth that we use for root-cause prediction.
+
+\section{Summary of Related Work}
+Table~\ref{tab:lit} summarises the papers that are most relevant to this project and how we use each.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Summary of the main related work and its relevance to this project.}
+\label{tab:lit}
+\begin{tabularx}{\textwidth}{@{}l Y Y Y@{}}
+\toprule
+\textbf{Paper} & \textbf{What they did} & \textbf{Key finding} & \textbf{Relevance to us}\\
+\midrule
+Luo et al.\ 2014 \cite{luo2014} & Studied 201 fixes of flaky tests in 51 projects & Listed the main causes of flakiness & Source of our root-cause categories\\
+Parry et al.\ 2022 \cite{parry2022} & Survey of 76 papers on flaky tests & Overview of causes, detection and mitigation & Background\\
+Pinto et al.\ 2020 \cite{pinto2020} & Classified tests using the words in test code & F1 of 0.95 & Base paper; does not explain causes\\
+Haben et al.\ 2021 \cite{haben2021} & Repeated Pinto et al.\ on more data & Recall drops on other projects & Motivates tests on new projects\\
+Alshammari et al.\ 2021 \cite{alshammari2021} & Reran test suites 10,000 times & Many more flaky tests than few reruns reveal & Used to check labels\\
+Akli et al.\ 2023 \cite{akli2023} & Labelled 451 flaky tests by cause & Dataset for cause prediction with few-shot learning & Root-cause ground truth\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Gaps Identified}
+Three gaps emerge from the literature, and each is addressed by one or more of our experiments (E1--E4,
+described in Chapter~4).
+\begin{enumerate}
+  \item \textbf{Results are weaker on other data.} The high F-measure of the vocabulary approach was obtained on
+        one collection of projects, and a replication reports lower recall elsewhere \cite{haben2021}. It is not
+        clear how much of the original score comes from the words of a test and how much from the projects in the
+        data. This gap is addressed by E1 (replication and a check for project effects) and E2 (within-project,
+        cross-project and new-project evaluation).
+  \item \textbf{Labels depend on reruns.} In the data of Pinto et al.\ a test is labelled non-flaky after 100
+        passing runs. A test that fails very rarely can therefore be mislabelled. This is our inference and
+        needs to be tested; labels from 10,000 reruns \cite{alshammari2021} make the test possible. This gap is
+        addressed by E3.
+  \item \textbf{Correlation, not cause.} A classifier that finds words correlated with flakiness does not say why
+        a test is flaky. Cause categories exist \cite{luo2014}, and category prediction has been studied with
+        code models \cite{akli2023}, but the vocabulary approach itself reports no cause. This gap is addressed by E4.
+\end{enumerate}
+
+\section{Research Question}
+\begin{quote}
+\textit{Can a classifier trained on the words in test code still work on completely different projects, and can it
+also predict the root cause (e.g.\ concurrency, test order) instead of just flaky or not?}
+\end{quote}

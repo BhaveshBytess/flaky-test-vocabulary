@@ -1,0 +1,1046 @@
+% =====================================================================
+%  B.Tech Project Report -- Group 40, IIIT Kota
+%  Flaky Tests: Predicting Flakiness and Its Root Cause from Source-Code Vocabulary
+%  Single-file version: needs only the figures/ folder next to it.
+%  Compile: pdflatex Flaky_Tests_Report_G40.tex (twice), or upload with figures/ to Overleaf
+% =====================================================================
+\documentclass[12pt,a4paper,oneside]{report}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}                 % Times New Roman, as in the presentation
+\usepackage[a4paper,left=1.25in,right=1in,top=1in,bottom=1in]{geometry}
+\usepackage{setspace}\onehalfspacing
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,multirow,array,longtable}
+\usepackage{amsmath,amssymb}
+\usepackage[table]{xcolor}
+\usepackage{caption}\captionsetup{font=small,labelfont=bf}
+\usepackage{enumitem}\setlist{itemsep=2pt,topsep=4pt}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{url}
+\usepackage{microtype}
+\usepackage[htt]{hyphenat}   % allow line breaks inside \texttt
+\emergencystretch=3em
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{navy}{HTML}{1F3864}
+\definecolor{iiitorange}{HTML}{ED7D31}
+\definecolor{codebg}{HTML}{EEF2F8}
+
+\titleformat{\chapter}[display]{\normalfont\bfseries\color{navy}}{\large CHAPTER \thechapter}{6pt}{\LARGE\MakeUppercase}
+\titlespacing*{\chapter}{0pt}{-20pt}{18pt}
+\titleformat{\section}{\normalfont\large\bfseries\color{navy}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries\color{navy}}{\thesubsection}{0.8em}{}
+
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\textit{Flaky Tests: Flakiness and Root Cause from Vocabulary}}
+\fancyhead[R]{\small IIIT Kota}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+\lstset{basicstyle=\ttfamily\small,backgroundcolor=\color{codebg},frame=single,
+        rulecolor=\color{navy!40},breaklines=true,columns=fullflexible,keywordstyle=\color{navy}\bfseries}
+
+\newcommand{\repourl}{\url{https://github.com/BhaveshBytess/flaky-test-vocabulary}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\begin{document}
+
+% ------------------------------------------------------------------ title page
+\pagenumbering{Alph}
+\begin{titlepage}
+\centering
+\includegraphics[width=2.6cm]{figures/iiitk_logo.jpg}\\[0.4cm]
+{\Large\bfseries\color{navy} INDIAN INSTITUTE OF INFORMATION TECHNOLOGY KOTA}\\[0.2cm]
+{\color{iiitorange}\rule{\linewidth}{1.5pt}}\\[0.8cm]
+{\large A Project Report}\\[0.2cm]
+{\large on}\\[0.5cm]
+{\LARGE\bfseries FLAKY TESTS: PREDICTING FLAKINESS AND ITS ROOT CAUSE FROM SOURCE-CODE VOCABULARY}\\[1.0cm]
+{\large Submitted in partial fulfilment of the requirements for the award of the degree of}\\[0.2cm]
+{\large\bfseries Bachelor of Technology}\\[1.0cm]
+{\large By}\\[0.3cm]
+{\large\bfseries Achyut Gupta (2023KUCP1158)}\\[0.15cm]
+{\large\bfseries Karan Sonawane (2023KUCP1153)}\\[1.0cm]
+{\large Under the supervision of}\\[0.2cm]
+{\large\bfseries Dr. Ritam Sharma}\\[0.2cm]
+{\large Dept. of Artificial Intelligence \& Data Engineering}\\[0.1cm]
+{\large Indian Institute of Information Technology Kota}\\[1.0cm]
+{\color{iiitorange}\rule{\linewidth}{1.5pt}}\\[0.2cm]
+{\large\bfseries GROUP \# 40 \hfill December 2026}
+\end{titlepage}
+
+\pagenumbering{roman}
+
+% ------------------------------------------------------------------ certificate
+\chapter*{Certificate}
+\addcontentsline{toc}{chapter}{Certificate}
+This is to certify that the project report entitled \textbf{``Flaky Tests: Predicting Flakiness and Its Root
+Cause from Source-Code Vocabulary''}, submitted by \textbf{Achyut Gupta (2023KUCP1158)} and
+\textbf{Karan Sonawane (2023KUCP1153)} (Group~40), is a record of the work carried out by them under my
+supervision at the Indian Institute of Information Technology Kota, in partial fulfilment of the
+requirements for the award of the degree of Bachelor of Technology.
+
+\vspace{2.5cm}
+\noindent\begin{tabular}{@{}l}
+\rule{6cm}{0.4pt}\\
+\textbf{Dr. Ritam Sharma}\\
+Dept. of Artificial Intelligence \& Data Engineering\\
+Indian Institute of Information Technology Kota
+\end{tabular}
+
+% ------------------------------------------------------------------ declaration
+\chapter*{Declaration}
+\addcontentsline{toc}{chapter}{Declaration}
+We hereby declare that the work presented in this report is our own and has been carried out under
+the supervision of Dr. Ritam Sharma. Wherever the work of others has been used (papers, datasets and
+software), it has been cited. All datasets used are publicly available research datasets, and all
+code, processed data and results are released in the project repository \repourl.
+
+\vspace{2.5cm}
+\noindent\begin{tabular}{@{}l@{\hspace{3cm}}l}
+\rule{5cm}{0.4pt} & \rule{5cm}{0.4pt}\\
+\textbf{Achyut Gupta} & \textbf{Karan Sonawane}\\
+2023KUCP1158 & 2023KUCP1153
+\end{tabular}
+
+% ------------------------------------------------------------------ acknowledgement
+\chapter*{Acknowledgement}
+\addcontentsline{toc}{chapter}{Acknowledgement}
+We are grateful to our supervisor, \textbf{Dr. Ritam Sharma}, for his guidance and feedback throughout
+this project. We thank the Department of Artificial Intelligence \& Data Engineering, IIIT Kota, for
+the facilities provided. We also thank the authors of the msr4flakiness, FlakeFlagger, Flakify, IDoFT and
+FlakyCat studies for publishing their data, without which this work would not have been possible.
+
+% ======== begin abstract.tex ========
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+
+A flaky test is a test that both passes and fails on the same version of the code. Flaky tests waste
+developer time and reduce trust in continuous integration, and the usual way to detect them, rerunning
+tests many times, is expensive. Pinto et al.\ (MSR 2020) proposed predicting flakiness from the words
+that appear in the source code of a test and reported an F-measure of 0.95. This project examines how far
+that result holds and whether the same words can also indicate the root cause of flakiness.
+
+We first replicated the study on the authors' own data. A Random Forest reached an F1 of 0.952 (paper:
+0.95). However, the dataset is confounded by project: a model that sees only the project name, and no code,
+already reaches an F1 of 0.90. We therefore built a project-matched dataset in which non-flaky tests come
+from the same projects as the flaky ones. We then compared three evaluation settings: within a project,
+across projects, and on completely new projects. With logistic regression, recall falls from 0.97 within
+projects to 0.67 when the project of the test is held out, and on 287 unseen projects from IDoFT the ROC-AUC
+is 0.51, which is chance level. Using FlakeFlagger labels obtained from 10,000 reruns, we also checked
+whether labels based on 100 reruns miss rarely failing tests: 39 of 7,015 tests (0.56\%) labelled
+non-flaky were in fact flaky. Finally, we predicted the root cause of flakiness. On the 451 manually
+categorised tests of FlakyCat, logistic regression obtains a macro-F1 of 0.59 against 0.15 for a chance
+baseline, and 0.48 when tested on projects not seen in training; the words that drive each prediction (for
+example \texttt{sleep} and \texttt{thread} for async wait) are readable by a developer.
+
+We conclude that vocabulary-based prediction is a useful hint inside a project that already has labelled
+flaky tests, but it is not a portable flakiness detector, and that root-cause prediction is clearly better
+than chance but weaker on unseen projects. All code, data and results are available at \repourl.
+
+\medskip
+\noindent\textbf{Keywords:} flaky tests, software testing, test vocabulary, text classification,
+cross-project evaluation, root-cause prediction.
+% ======== end abstract.tex ========
+
+\tableofcontents
+\listoffigures
+\listoftables
+
+\clearpage
+\pagenumbering{arabic}
+
+% ======== begin ch1_introduction.tex ========
+\chapter{Introduction}
+
+\section{Background}
+Automated tests are the main safety net of modern software development. In continuous integration (CI),
+the test suite runs after every change, and a failing test tells the developer that the change may have
+broken something. This signal is only useful if a failure means a real problem. A \emph{flaky test} is a
+test that can both pass and fail when run repeatedly on the same version of the code, without any change to
+the code or the tests. The outcome depends on factors that the test does not control, such as thread
+scheduling, timing, the order in which tests run, or the state of the network.
+
+Flaky tests hurt CI in several ways. A failure caused by flakiness sends the developer searching for a bug
+that does not exist. Failed builds are often rerun, which consumes machine time. Over time, developers learn
+to ignore failures, and a real defect may then be dismissed as ``just another flaky test''. Flakiness is
+therefore both a cost in effort and a threat to the trust placed in the test suite.
+
+\section{Motivation}
+The direct way to find a flaky test is to rerun it many times and look for a change in outcome. This is
+costly for large suites, and a test that fails rarely may still pass every rerun. This has motivated
+approaches that predict flakiness without running the test. Pinto et al.\ \cite{pinto2020} showed that the
+\emph{vocabulary} of a test, that is, the words found in its source code, is enough to separate flaky from
+non-flaky tests with a high F-measure. Such a predictor is cheap, because it reads only the code, and it
+could be used to flag suspicious tests when they are written or reviewed.
+
+Two questions remain open after this result. First, the evidence was gathered on a particular set of
+projects. It is not clear whether a classifier trained on words still works on other projects, which is the
+situation a practitioner faces when adopting such a tool. Second, the prediction is binary: the model says
+\emph{flaky} or \emph{not flaky} but not \emph{why}. A developer who must repair a flaky test benefits more
+from knowing the likely cause, for example a concurrency problem or a dependency on test order.
+
+\section{Problem Statement}
+We study the following problem. Given the source code of a single Java test method, (i)~decide whether the
+test is flaky using only the words in its code, (ii)~determine how this decision degrades when the test comes
+from a project that the model has never seen, and (iii)~predict the root-cause category of a test known to be
+flaky, together with the words that support the prediction.
+
+\section{Objectives}
+The work has three measurable objectives.
+\begin{enumerate}
+  \item \textbf{Reproduce} the vocabulary-based classifier of Pinto et al.\ on their data and compare our
+        F1 with the value reported in the paper.
+  \item \textbf{Measure recall} of the flaky-test classifier within a project, across projects and on
+        completely new projects, using the same tests under different splitting rules.
+  \item \textbf{Predict the root cause} of flakiness, reporting per-class precision and recall and the
+        macro-F1 against a chance baseline, and list the words that drive each prediction.
+\end{enumerate}
+
+\section{Contributions}
+The main contributions of this report are as follows.
+\begin{itemize}
+  \item A \textbf{replication} of Pinto et al.\ with the same family of classifiers; our Random Forest
+        reaches the published F1.
+  \item The \textbf{discovery of project confounding} in the published dataset, and a
+        \textbf{project-matched dataset} in which the project name alone carries no information about the
+        label.
+  \item A \textbf{cross-project and new-project evaluation} that quantifies the loss of recall when the
+        test comes from an unseen project.
+  \item A \textbf{rare-failure label check} that uses labels obtained from 10,000 reruns to test whether
+        labels based on 100 reruns miss rarely failing tests.
+  \item A \textbf{root-cause model} that predicts the cause of flakiness and reports the evidence words
+        behind each prediction.
+  \item \textbf{Open code and data}, so that every number in this report can be regenerated:
+        \repourl.
+\end{itemize}
+
+\section{Report Organisation}
+The remainder of this report is organised as follows.
+\begin{itemize}
+  \item Chapter~2 reviews the literature on flaky tests and identifies the gap that this work addresses.
+  \item Chapter~3 describes our approach: vocabulary extraction, features, classifiers, metrics and
+        leakage control.
+  \item Chapter~4 describes the datasets and the four experiments.
+  \item Chapter~5 presents and discusses the results.
+  \item Chapter~6 concludes the report and lists limitations and future work.
+  \item The appendix describes the repository and how to reproduce the results.
+\end{itemize}
+% ======== end ch1_introduction.tex ========
+% ======== begin ch2_literature.tex ========
+\chapter{Literature Review and Gap Identified}
+
+\section{Flaky Tests and Their Causes}
+The first large empirical study of flaky tests is by Luo et al.\ \cite{luo2014}, who analysed 201 commits
+that fixed flaky tests in 51 open-source projects and classified the causes. Their categories form the
+standard taxonomy and are the basis of our root-cause labels. In brief:
+\begin{itemize}
+  \item \textbf{Async wait}: the test does not wait correctly for an asynchronous call to finish, for
+        example by using a fixed sleep.
+  \item \textbf{Concurrency}: threads interact in an unintended way, such as a data race or a deadlock.
+  \item \textbf{Test order dependency}: the outcome depends on which tests ran before, because of shared state.
+  \item \textbf{Resource leak}: the test or the code under test does not release a resource properly.
+  \item \textbf{Network}: the test depends on the availability or speed of a network or a remote service.
+  \item \textbf{Time}: the test depends on the system clock, time zones or timeouts.
+  \item \textbf{IO}: the test depends on file or other input and output operations behaving consistently.
+  \item \textbf{Randomness}: the test uses random numbers without fixing the seed.
+  \item \textbf{Floating point}: the test compares floating-point results that vary slightly.
+  \item \textbf{Unordered collections}: the test assumes an order for a collection that does not guarantee one,
+        such as a hash set or map.
+\end{itemize}
+Parry et al.\ \cite{parry2022} survey the research on flaky tests (76 papers) and provide the general
+background on causes, detection and mitigation that we rely on.
+
+\section{Detecting Flaky Tests by Rerunning}
+Most detection techniques observe the test under repeated or varied execution. DeFlaker \cite{bell2018}
+detects flaky failures during normal development. iDFlakies \cite{lam2019} targets order-dependent
+tests, which it finds by running the tests of a suite in different orders. NonDex \cite{gyori2016}
+targets implementation-dependent tests, whose result depends on behaviour that a library does not specify,
+such as the iteration order of a hash map. FlakeFlagger \cite{alshammari2021} reran the test suites of
+many projects 10,000 times to label flaky tests. All these approaches share one property: a test is labelled
+by what it did in the runs that were observed. A flaky test that did not fail in any run cannot be recognised.
+
+\section{Predicting Flakiness Statically}
+Rerunning is costly, so several authors predict flakiness from the test itself. Pinto et al.\ \cite{pinto2020}
+treated the source code of a test as a bag of words and trained classifiers on it. Their best classifier, a
+Random Forest, obtained an F-measure of 0.95, and they reported that words such as ``job'', ``action'' and
+``services'' were among the most informative. The work is the base of our study. It shows that flaky tests use
+a different vocabulary, but it does not explain why a test is flaky.
+
+Haben et al.\ \cite{haben2021} replicated the vocabulary study. They reproduced the original result but found
+that performance drops when the classifier is evaluated on other projects, that is, in a cross-project setting.
+FlakeFlagger \cite{alshammari2021} predicts flakiness from a set of features, and Flakify \cite{fatima2022} fine-tunes the language model CodeBERT on test code to
+predict flakiness. Like \cite{pinto2020}, both aim at the flaky-or-not decision.
+
+\section{Predicting the Category of Flakiness}
+Knowing the cause of flakiness helps a developer to repair the test. Akli et al.\ \cite{akli2023} built
+FlakyCat, a dataset of 451 flaky tests categorised manually by cause, and used few-shot learning with
+CodeBERT to predict the category. This is the closest work to our second goal, and its labelled dataset is the
+ground truth that we use for root-cause prediction.
+
+\section{Summary of Related Work}
+Table~\ref{tab:lit} summarises the papers that are most relevant to this project and how we use each.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Summary of the main related work and its relevance to this project.}
+\label{tab:lit}
+\begin{tabularx}{\textwidth}{@{}l Y Y Y@{}}
+\toprule
+\textbf{Paper} & \textbf{What they did} & \textbf{Key finding} & \textbf{Relevance to us}\\
+\midrule
+Luo et al.\ 2014 \cite{luo2014} & Studied 201 fixes of flaky tests in 51 projects & Listed the main causes of flakiness & Source of our root-cause categories\\
+Parry et al.\ 2022 \cite{parry2022} & Survey of 76 papers on flaky tests & Overview of causes, detection and mitigation & Background\\
+Pinto et al.\ 2020 \cite{pinto2020} & Classified tests using the words in test code & F1 of 0.95 & Base paper; does not explain causes\\
+Haben et al.\ 2021 \cite{haben2021} & Repeated Pinto et al.\ on more data & Recall drops on other projects & Motivates tests on new projects\\
+Alshammari et al.\ 2021 \cite{alshammari2021} & Reran test suites 10,000 times & Many more flaky tests than few reruns reveal & Used to check labels\\
+Akli et al.\ 2023 \cite{akli2023} & Labelled 451 flaky tests by cause & Dataset for cause prediction with few-shot learning & Root-cause ground truth\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Gaps Identified}
+Three gaps emerge from the literature, and each is addressed by one or more of our experiments (E1--E4,
+described in Chapter~4).
+\begin{enumerate}
+  \item \textbf{Results are weaker on other data.} The high F-measure of the vocabulary approach was obtained on
+        one collection of projects, and a replication reports lower recall elsewhere \cite{haben2021}. It is not
+        clear how much of the original score comes from the words of a test and how much from the projects in the
+        data. This gap is addressed by E1 (replication and a check for project effects) and E2 (within-project,
+        cross-project and new-project evaluation).
+  \item \textbf{Labels depend on reruns.} In the data of Pinto et al.\ a test is labelled non-flaky after 100
+        passing runs. A test that fails very rarely can therefore be mislabelled. This is our inference and
+        needs to be tested; labels from 10,000 reruns \cite{alshammari2021} make the test possible. This gap is
+        addressed by E3.
+  \item \textbf{Correlation, not cause.} A classifier that finds words correlated with flakiness does not say why
+        a test is flaky. Cause categories exist \cite{luo2014}, and category prediction has been studied with
+        code models \cite{akli2023}, but the vocabulary approach itself reports no cause. This gap is addressed by E4.
+\end{enumerate}
+
+\section{Research Question}
+\begin{quote}
+\textit{Can a classifier trained on the words in test code still work on completely different projects, and can it
+also predict the root cause (e.g.\ concurrency, test order) instead of just flaky or not?}
+\end{quote}
+% ======== end ch2_literature.tex ========
+% ======== begin ch3_approach.tex ========
+\chapter{Approach}
+
+\section{Overview}
+Our approach turns the source code of a Java test method into a vector of word weights and feeds it to a
+standard classifier. Figure~\ref{fig:pipeline} shows the pipeline. The same front end (tokenisation and
+vectorisation) serves two tasks: a binary decision, flaky or not, and a multi-class decision on the root cause.
+The system also reports the words that contributed most to each prediction.
+
+\begin{figure}[htbp]
+\centering
+\small
+\setlength{\fboxsep}{4pt}
+\begin{tabular}{@{}c@{\,}c@{\,}c@{\,}c@{\,}c@{\,}c@{\,}c@{\,}c@{\,}c@{}}
+\fbox{\parbox{1.55cm}{\centering Test code}} & $\rightarrow$ &
+\fbox{\parbox{1.55cm}{\centering Tokenise}} & $\rightarrow$ &
+\fbox{\parbox{1.75cm}{\centering Vectorise (TF-IDF)}} & $\rightarrow$ &
+\fbox{\parbox{1.55cm}{\centering Classify}} & $\rightarrow$ &
+\fbox{\parbox{2.4cm}{\centering Flaky or not, root cause, key words}}
+\end{tabular}
+\caption{Pipeline of the proposed approach.}
+\label{fig:pipeline}
+\end{figure}
+
+\section{Vocabulary Extraction}
+We follow Pinto et al.\ \cite{pinto2020} and use the whole text of a test method, including identifiers, Java
+keywords, comments and string literals. The tokenizer (implemented in \texttt{src/flakyvocab/tokenize.py}) applies
+the following rules.
+\begin{enumerate}
+  \item Every identifier-like word, matching \verb|[A-Za-z_$][A-Za-z0-9_$]*|, is extracted from the text.
+  \item Each word is split at underscores and dollar signs and at camelCase boundaries. For example,
+        \texttt{waitForJobToFinish} becomes \texttt{wait, for, job, to, finish}, and \texttt{HTTPServer}
+        becomes \texttt{http, server}.
+  \item All pieces are converted to lower case. Pure numbers and one-character pieces are dropped.
+  \item No stemming and no stop-word list is applied. Java keywords (for example \texttt{synchronized},
+        \texttt{new}, \texttt{throws}) are deliberately kept, because Pinto et al.\ found keywords among the
+        informative features.
+\end{enumerate}
+Listing~\ref{lst:tok} shows the implementation.
+
+\begin{lstlisting}[language=Python,caption={The tokenizer (shortened; docstrings removed).},label={lst:tok}]
+_WORD = re.compile(r"[A-Za-z_$][A-Za-z0-9_$]*")
+_CAMEL = re.compile(r"[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+|\d+")
+
+def split_identifier(word):
+    parts = []
+    for chunk in re.split(r"[_$]+", word):
+        parts.extend(_CAMEL.findall(chunk))
+    return [p.lower() for p in parts
+            if len(p) > 1 and not p.isdigit()]
+
+def tokenize(code):
+    tokens = []
+    for word in _WORD.findall(code or ""):
+        tokens.extend(split_identifier(word))
+    return tokens
+\end{lstlisting}
+
+\section{Feature Representation}
+The tokens of a test are turned into a bag-of-words count vector. The vocabulary is learned only from the
+training data and words that occur in a single training test are discarded (\texttt{min\_df}~=~2). When a fixed
+vocabulary is supplied (Section~\ref{sec:leak}), this threshold is not applied.
+
+Random Forest, Decision Tree and Naive Bayes use the raw counts. The linear models and k-NN use TF-IDF weights
+with sublinear term frequency and smooth inverse document frequency. For a term $t$ in a test $d$, with $N$
+training tests and document frequency $\mathrm{df}(t)$,
+\begin{equation}
+  w(t,d) = \bigl(1+\ln \mathrm{tf}(t,d)\bigr)\cdot\left(\ln\frac{1+N}{1+\mathrm{df}(t)}+1\right),
+\end{equation}
+and each vector is then scaled to unit Euclidean (L2) length. Sublinear term frequency prevents a word that is
+repeated many times from dominating, and the L2 normalisation makes tests of different length comparable.
+
+\section{Classifiers}
+For the flaky-or-not task we train six classifiers. Pinto et al.\ evaluated the first five families; logistic
+regression is our addition.
+\begin{itemize}
+  \item Random Forest with 300 trees;
+  \item Decision Tree;
+  \item Multinomial Naive Bayes;
+  \item Linear Support Vector Machine (SVM) with $C=1$;
+  \item k-nearest neighbours with $k=5$ and cosine distance;
+  \item Logistic Regression with $C=10$.
+\end{itemize}
+For the root-cause task we use logistic regression, linear SVM, Random Forest and Complement Naive Bayes. All
+of them use balanced class weights, except Naive Bayes, which has no such option. Two dummy baselines are
+included: one always predicts the most frequent class, and one predicts at random according to the class
+frequencies (stratified). All models are scikit-learn \cite{pedregosa2011} implementations with the random seed
+fixed to 42, and each model is a single pipeline of vectoriser and classifier, so that the vectoriser is always
+fitted on the training data of a split only.
+
+For the binary task, logistic regression models the probability that a test $d$ with feature vector
+$\mathbf{x}_d$ is flaky as
+\begin{equation}
+  P(\text{flaky}\mid d) = \sigma\!\left(\mathbf{w}^{\top}\mathbf{x}_d + b\right),
+  \qquad \sigma(z)=\frac{1}{1+e^{-z}}.
+\end{equation}
+For the root-cause task with $K=7$ classes, the multinomial (softmax) form is used:
+\begin{equation}
+  P(c\mid d) = \frac{\exp\!\left(\mathbf{w}_c^{\top}\mathbf{x}_d + b_c\right)}
+                     {\sum_{k=1}^{K}\exp\!\left(\mathbf{w}_k^{\top}\mathbf{x}_d + b_k\right)},
+  \qquad c=1,\dots,K.
+\end{equation}
+Because the model is linear in the word weights, the words with the largest positive weights for a class are
+the evidence for that class; this is how the key words reported in Chapter~5 are obtained.
+
+\section{Evaluation Metrics}
+Flaky is the positive class. For the binary task, a true positive (TP) is a flaky test that is found, a false
+positive (FP) is a stable test wrongly flagged as flaky, a false negative (FN) is a flaky test that is missed,
+and a true negative (TN) is a stable test correctly left unflagged. We report
+\begin{align}
+  \text{Precision} &= \frac{TP}{TP+FP}, \qquad \text{Recall} = \frac{TP}{TP+FN},\\
+  F_1 &= \frac{2\cdot\text{Precision}\cdot\text{Recall}}{\text{Precision}+\text{Recall}},\\
+  \text{MCC} &= \frac{TP\cdot TN - FP\cdot FN}{\sqrt{(TP+FP)(TP+FN)(TN+FP)(TN+FN)}}.
+\end{align}
+Recall is the main quantity of interest, because a missed flaky test is the costly error. The Matthews
+correlation coefficient (MCC) is $0$ for a prediction no better than chance and is robust when the classes are
+unbalanced. The ROC-AUC is the area under the curve of recall against the false-positive rate as the decision
+threshold varies; a value of $0.5$ means that the scores do not separate the classes. For the multi-class task
+we report the macro-averaged F1, the unweighted mean of the per-class F1 scores,
+\begin{equation}
+  \text{macro-}F_1 = \frac{1}{K}\sum_{c=1}^{K} F_{1,c},
+\end{equation}
+together with per-class precision and recall. Macro-averaging gives small classes the same weight as large ones.
+
+\section{Leakage Control}
+\label{sec:leak}
+A vocabulary model can easily appear better than it is, so we take three precautions.
+\begin{itemize}
+  \item \textbf{Vectoriser inside each fold.} The vocabulary and the document frequencies are learned from the
+        training fold only, because the vectoriser is part of the model pipeline.
+  \item \textbf{Projects removed from external test sets.} When a model is trained on one dataset and tested on
+        another (new-project evaluation), the projects of the test set that also occur in the training data are
+        removed from the test set.
+  \item \textbf{Vocabulary filter.} As an optional mitigation of project-specific words such as class names and
+        domain terms, we keep only the words that occur in tests of at least three different training projects.
+        The filter is computed from the training data of each split only.
+\end{itemize}
+% ======== end ch3_approach.tex ========
+% ======== begin ch4_data_experiments.tex ========
+\chapter{Data and Experimental Setup}
+\label{ch:data}
+
+This chapter describes the five datasets used in the study, the problems we found in the replication dataset of Pinto et al.~\cite{pinto2020}, the way we constructed a corrected variant, and the protocol of each of the four experiments (E1--E4). All datasets are derived from public research repositories; we did not label any test ourselves.
+
+\section{Datasets}
+\label{sec:datasets}
+
+Table~\ref{tab:datasets} summarises the datasets. The column ``Tests (flaky)'' gives the total number of test methods and, in brackets, the number of flaky ones.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Datasets used in this study.}
+\label{tab:datasets}
+\begin{tabularx}{\textwidth}{l l r Y l}
+\toprule
+Dataset & Source & Tests (flaky) & How labelled & Used in \\
+\midrule
+Pinto et al.\ balanced & Pinto et al.~\cite{pinto2020} & 2,804 (1,402) & Flaky: DeFlaker~\cite{bell2018} study; non-flaky: passed 100 reruns & E1, E2 \\
+Project-matched (ours) & Derived from Pinto et al. & 2,195 (1,402) & Non-flaky tests drawn from the same projects as the flaky ones & E1, E2 \\
+FlakeFlagger & Alshammari et al.~\cite{alshammari2021} & 21,661 (802) & 10,000 reruns & E2, E3 \\
+IDoFT (via Flakify) & Lam et al.~\cite{lam2019}, Fatima et al.~\cite{fatima2022} & 3,794 (3,207) & Detection tools (ID, OD, NOD, NIO) & E2, E4 \\
+FlakyCat & Akli et al.~\cite{akli2023} & 451 (451) & Manual, Luo et al.\ categories~\cite{luo2014} & E4 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Pinto et al.\ balanced dataset.}
+This is the dataset of the original vocabulary study~\cite{pinto2020}. It contains 1,402 flaky tests taken from the DeFlaker study~\cite{bell2018} and 1,402 non-flaky tests that passed 100 reruns. The data come from the upstream repository \texttt{damorimRG/msr4flakiness}, pinned at commit \texttt{7b68ddf}. The project of each test is recovered from the rerun lists of the same repository; the project names ``tachyon'' and ``handlebars'' are merged into ``alluxio'' and ``handlebars.java'' respectively, as these are renamed projects. The same repository also provides the full pool of 44,827 non-flaky test methods from which the balanced sample was drawn; we use this pool to build the project-matched dataset and for E3.
+
+\paragraph{FlakeFlagger.}
+Alshammari et al.~\cite{alshammari2021} re-ran the test suites of 23 projects 10,000 times. We take the labels from \texttt{FlakeFlagger\_filtered\_dataset.csv} and the test code from \texttt{Flakify\_FlakeFlagger\_dataset.csv} of the Flakify repository (\texttt{uOttawa-Nanda-Lab/Flakify}, commit \texttt{3b726f4}). There are 21,661 tests, of which 802 are flaky; 232 tests have no code and are skipped wherever code is needed. Many projects overlap with Pinto's, which makes the rare-failure check of E3 possible. Its flaky share is far lower than the 50\% of the balanced dataset.
+
+\paragraph{IDoFT.}
+The Illinois Dataset of Flaky Tests (IDoFT) collects flaky tests found by detection tools such as iDFlakies~\cite{lam2019} and NonDex~\cite{gyori2016}. The test code comes from the Flakify replication package~\cite{fatima2022} (\texttt{dataset/IDoFT}); we join it with the \texttt{Category} column of \texttt{pr-data.csv} from \texttt{TestingResearchIllinois/idoft} (commit \texttt{4903dc9}) on project, class and method. The result has 3,794 tests, of which 3,207 are flaky. The IDoFT categories come from detection tools, not from manual root-cause analysis.
+
+\paragraph{FlakyCat.}
+Akli et al.~\cite{akli2023} categorised 451 flaky tests by hand, following the root-cause taxonomy of Luo et al.~\cite{luo2014}. We use the upstream repository \texttt{serval-uni-lu/FlakyCat} (commit \texttt{43a9974}); the category is encoded in the file name of each test (\texttt{<test>@<category>.txt}). The labels were assigned by the original authors from fixing commits and issue reports.
+
+For all datasets, labels and code are exactly as distributed by the source; \texttt{data/SOURCES.md} lists the pinned upstream commits and every processed file can be rebuilt from them. The common columns are \texttt{test\_id}, \texttt{project}, \texttt{label} (1 = flaky) and \texttt{code}.
+
+\section{Data Quality Issues in Pinto's Dataset}
+\label{sec:quality}
+
+While replicating the study we found that the project of a test almost determines its label in the balanced dataset:
+\begin{itemize}
+  \item only 5 of the 22 projects contain tests of both classes;
+  \item the project Oozie contributes 856 flaky and 0 non-flaky tests;
+  \item 1,145 flaky tests come from projects that have no non-flaky test in the dataset;
+  \item 9 tests are listed in both classes (same name, code from two revisions).
+\end{itemize}
+We kept the dataset exactly as published in E1, so that the replication is faithful. The consequences of these issues are analysed in Chapter~\ref{ch:results}.
+
+\section{Construction of the Project-Matched Dataset}
+\label{sec:matched}
+
+To remove the project shortcut we built a corrected variant. It keeps the same 1,402 flaky tests. For each flaky test we draw, with seed 0, one non-flaky test from Pinto's own pool of 44,827 non-flaky tests \emph{of the same project}, whenever the pool allows it. Tests listed as flaky are never used as non-flaky. The pool of Oozie contains only 314 non-flaky tests and that of Orbit none; the result has 793 non-flaky tests and 2,195 tests in total. With this design the project name alone carries no information about the label, so a model must learn something about the test itself.
+
+\section{Root-Cause Label Groupings}
+\label{sec:groupings}
+
+FlakyCat has 13 original categories. We keep the six categories with at least 30 tests and merge the rest into \emph{Other}, which gives the seven classes of Table~\ref{tab:flakycat7}.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{FlakyCat classes used in E4.}
+\label{tab:flakycat7}
+\begin{tabularx}{\textwidth}{l r Y}
+\toprule
+Class & Tests & Original categories merged \\
+\midrule
+Async wait & 125 & \\
+Test order dependency & 103 & \\
+Unordered collections & 51 & \\
+Other & 51 & Randomness 17, Test case timeout 14, Resource leak 10, Too restrictive range 3, Floating point 3, Platform dependency 2, I/O 2 \\
+Concurrency & 48 & \\
+Time & 42 & \\
+Network & 31 & \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The IDoFT categories are fine-grained and partly rare, so we group them into four classes (Table~\ref{tab:idoft4}). Tests with categories from several groups are marked as mixed and excluded, as are 54 flaky tests without a matching category. The remaining 3,080 tests from 285 projects are used in E4.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{IDoFT root-cause groups used in E4.}
+\label{tab:idoft4}
+\begin{tabularx}{\textwidth}{l l Y}
+\toprule
+Group & IDoFT categories & Meaning \\
+\midrule
+implementation-dependent & ID & Depends on unspecified library behaviour, e.g.\ the iteration order of a hash map (found by NonDex) \\
+order-dependent & OD, OD-Vic, OD-Brit & Outcome depends on which tests ran before (found by iDFlakies) \\
+non-deterministic & NOD, NDOD, NDOI, TD, TZD, UD & Fails at random even in a fixed order (asynchrony, concurrency, time, \ldots) \\
+non-idempotent-outcome & NIO & Passes on the first run, fails when re-run in the same JVM (self-polluting state) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Experiments}
+\label{sec:experiments}
+
+\paragraph{Features and models.}
+All experiments use the bag-of-words features described in the preceding chapter and the classifiers described there; the vocabulary is learned inside each training fold only. The positive class is flaky. For binary tasks we report precision, recall, F1, MCC and ROC-AUC; for the multi-class task we report per-class precision, recall and F1 and macro-F1.
+
+\subsection{E1: Replication}
+We replicate Pinto et al.\ with stratified 10-fold cross-validation on the balanced dataset for six classifiers (Random Forest, Decision Tree, Naive Bayes, linear SVM, k-NN and logistic regression). To test whether the project explains the result, we add a \emph{project-only baseline}: a model whose only feature is the project name. We also run an 80/20 stratified holdout split with Random Forest, and rank words by information gain to see where the most informative words come from. The same protocol is repeated on the project-matched dataset.
+
+\subsection{E2: Generalisation}
+\paragraph{E2a.} On the project-matched data we compare two regimes with the same tests: within-project (mixed) stratified 10-fold cross-validation, where tests of a project appear in both training and test folds, and leave-one-project-out, where the project of the test is entirely unseen.
+\paragraph{E2b.} A strict within-project check: stratified 5-fold cross-validation inside a single project, for the projects that have at least 30 flaky and at least 30 non-flaky tests.
+\paragraph{E2c.} Completely new projects: we train on the Pinto data (project-matched or balanced) and test on IDoFT and on FlakeFlagger, keeping only test projects that are absent from the training data. For the balanced training set, the projects of the full non-flaky pool are also removed from the test data.
+\paragraph{E2d.} Mitigation: we restrict the vocabulary to words used in at least 3 training projects, to discourage project-specific words, and repeat E2a and E2c.
+
+\subsection{E3: Rare failures}
+Pinto et al.\ label a test non-flaky when it passed 100 reruns. FlakeFlagger re-ran largely the same projects 10,000 times. We match tests of the two studies by fully qualified name (parameter suffixes in square brackets removed) and count how many tests labelled non-flaky by Pinto et al.\ were observed flaky by FlakeFlagger, and vice versa. We then apply the vocabulary model, trained without the matched tests, to the re-labelled and the confirmed-stable tests. We run no reruns ourselves.
+
+\subsection{E4: Root-cause prediction}
+We predict the root-cause class of a flaky test on FlakyCat and on IDoFT with logistic regression, linear SVM, Random Forest and complement Naive Bayes, against two dummy baselines (most frequent class and stratified random). We use repeated stratified 5-fold cross-validation with 5 repeats (macro-F1 with standard deviation over folds) and, for the cross-project check, 5-fold GroupKFold with the project as group. Per-class precision, recall and F1 and the confusion matrix come from a single stratified 5-fold run of the best model. The most indicative words per class are taken from the coefficients of logistic regression.
+
+\section{Implementation and Reproducibility}
+\label{sec:repro}
+
+The code is written in Python with scikit-learn~\cite{pedregosa2011}. Eight pytest checks cover the tokenizer and the integrity of the processed datasets. The script \texttt{run\_all.sh} runs the checks, the four experiments and the figure script; it takes about 8 minutes on a laptop CPU. The script \texttt{scripts/build\_datasets.py} rebuilds all processed CSV files byte for byte from the pinned upstream repositories. The code, data and all results are available at \repourl; Appendix~\ref{app:repo} lists the commands.
+% ======== end ch4_data_experiments.tex ========
+% ======== begin ch5_results.tex ========
+\chapter{Results and Discussion}
+\label{ch:results}
+
+This chapter reports the results of the four experiments defined in Chapter~\ref{ch:data}, discusses them, and answers the research question. All numbers are produced by the scripts in the repository and stored in \texttt{results/}.
+
+\section{E1: Replication of Pinto et al.}
+\label{sec:e1}
+
+Table~\ref{tab:e1} gives the results of stratified 10-fold cross-validation on the balanced dataset of Pinto et al.\ for the six classifiers and for the project-only baseline.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{E1: 10-fold cross-validation on the balanced dataset (mean over folds). The last row uses only the project name as feature.}
+\label{tab:e1}
+\begin{tabular}{l r r r r}
+\toprule
+Model & Precision & Recall & F1 & MCC \\
+\midrule
+Random Forest & 0.988 & 0.919 & 0.952 & 0.910 \\
+Decision Tree & 0.925 & 0.920 & 0.922 & 0.846 \\
+Naive Bayes & 0.964 & 0.849 & 0.902 & 0.823 \\
+Linear SVM & 0.975 & 0.946 & 0.960 & 0.923 \\
+k-NN & 0.944 & 0.950 & 0.947 & 0.893 \\
+Logistic regression & 0.974 & 0.944 & 0.958 & 0.919 \\
+\midrule
+Project-only baseline & 1.000 & 0.817 & 0.899 & 0.831 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The replication succeeds. Random Forest reaches F1 $=0.952$ against the 0.95 reported by Pinto et al.~\cite{pinto2020}; the linear SVM and logistic regression reach 0.96. The 80/20 holdout split with Random Forest (561 tests) gives F1 $=0.947$ (precision 0.974, recall 0.921, MCC 0.898), consistent with the cross-validation.
+
+However, the project-only baseline, which never sees the test code, already reaches F1 $=0.90$ and MCC $=0.83$. The high score is therefore at least partly explained by the project, not by the vocabulary of the test. On our project-matched dataset the picture changes (Figure~\ref{fig:replication}): the project-only baseline falls to MCC $=-0.03$ (no skill), while the vocabulary models still score F1 between 0.91 (Naive Bayes) and 0.96 (Random Forest, SVM and logistic regression) under random cross-validation, with MCC between 0.78 and 0.90. Under random splits the vocabulary model therefore still works on the corrected data; the question is whether it does so for the right reason, which E2 addresses.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/fig1_replication_mcc.png}
+\caption{E1: MCC of the six models and the project-only baseline on the balanced dataset of Pinto et al.\ and on our project-matched dataset.}
+\label{fig:replication}
+\end{figure}
+
+\section{Why Is the Score So High?}
+\label{sec:whyhigh}
+
+We ranked all words by information gain on the balanced dataset. The words highlighted by Pinto et al.\ as indicative of flakiness are ranked very high: \emph{job} is ranked 1, \emph{id} 2, \emph{action} 3, \emph{oozie} 4, \emph{table} 5 and \emph{services} 7. In contrast, words one would expect from the literature~\cite{luo2014,parry2022} are ranked low: \emph{cluster} is ranked 28, \emph{sleep} 249 and \emph{thread} 1,033.
+
+The reason is shown by the distribution of the top words across projects. For \emph{job}, \emph{action} and \emph{services}, 97\%, 91\% and 97\% of all occurrences, respectively, come from Oozie, the project that supplies 856 flaky and no non-flaky tests. Of the top-20 words, nearly all come predominantly from Oozie; for example \emph{coord}, \emph{workflow}, \emph{coordinator}, \emph{wf} and \emph{jpa} occur only there. These words identify the project, and since Oozie is entirely flaky in the dataset, they identify the label. Combined with the other data quality issues of Section~\ref{sec:quality}, the vocabulary classifier of the original study partly learns \emph{which project a test belongs to}.
+
+\section{E2: Within-Project versus Cross-Project Prediction}
+\label{sec:e2}
+
+\subsection{Held-out projects in the same dataset}
+
+Table~\ref{tab:e2a} compares, on the project-matched data and with the same tests, a random (within-project mixed) split with leave-one-project-out. Predictions are pooled over folds.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{E2a: random (mixed) split versus leave-one-project-out on the project-matched dataset. The vocabulary filter keeps words used in at least 3 training projects.}
+\label{tab:e2a}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l l r r r r r}
+\toprule
+Model & Regime & Precision & Recall & F1 & MCC & ROC-AUC \\
+\midrule
+Logistic regression & within-project (mixed) & 0.949 & 0.973 & 0.961 & 0.890 & 0.988 \\
+ & cross-project & 0.801 & 0.673 & 0.731 & 0.364 & 0.748 \\
+ & cross-project, vocab.\ $\geq$ 3 proj. & 0.793 & 0.663 & 0.722 & 0.343 & 0.736 \\
+\midrule
+Random Forest & within-project (mixed) & 0.943 & 0.974 & 0.958 & 0.881 & 0.990 \\
+ & cross-project & 0.849 & 0.656 & 0.740 & 0.431 & 0.803 \\
+ & cross-project, vocab.\ $\geq$ 3 proj. & 0.842 & 0.701 & 0.765 & 0.452 & 0.793 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+When the project of a test is held out, the recall of logistic regression falls from 0.97 to 0.67, F1 from 0.96 to 0.73 and MCC from 0.89 to 0.36. Random Forest behaves similarly (F1 from 0.96 to 0.74). The vocabulary filter has a small effect: Random Forest improves from F1 0.74 to 0.77, logistic regression does not improve.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/fig2_within_vs_cross_recall.png}
+\caption{E2a: per-project recall of logistic regression, within-project (mixed) split versus leave-one-project-out, for projects with at least 10 flaky tests.}
+\label{fig:within_cross}
+\end{figure}
+
+Figure~\ref{fig:within_cross} shows that the loss is uneven across projects. Hadoop is almost unaffected (recall 0.94 in both regimes), whereas the recall of Oozie drops from 0.99 to 0.61, of Spring Boot from 0.93 to 0.43 and of wro4j from 0.70 to 0.10 (0 with the vocabulary filter). A plausible reading is that these projects use words that other projects do not share, so that the model has little to transfer; we did not test this explanation separately.
+
+\subsection{Strict within-project models}
+
+Table~\ref{tab:e2b} reports models trained and tested inside a single project (5-fold cross-validation), for the four projects with at least 30 tests of each class.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{E2b: strict within-project 5-fold cross-validation.}
+\label{tab:e2b}
+\begin{tabular}{l l r r r r r}
+\toprule
+Project & Model & Flaky & Non-flaky & Precision & Recall & F1 \\
+\midrule
+Hadoop & Logistic regression & 234 & 234 & 0.923 & 0.922 & 0.921 \\
+ & Random Forest & 234 & 234 & 0.953 & 0.884 & 0.917 \\
+HBase & Logistic regression & 71 & 71 & 0.987 & 0.945 & 0.964 \\
+ & Random Forest & 71 & 71 & 0.987 & 0.930 & 0.957 \\
+OkHttp & Logistic regression & 66 & 66 & 0.971 & 0.970 & 0.970 \\
+ & Random Forest & 66 & 66 & 0.957 & 0.970 & 0.963 \\
+Oozie & Logistic regression & 856 & 314 & 0.996 & 1.000 & 0.998 \\
+ & Random Forest & 856 & 314 & 0.999 & 1.000 & 0.999 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Inside one project the vocabulary works well (F1 between 0.92 and 1.00): within a project, flaky and stable tests do differ in the words they use. This is the setting where vocabulary is useful in practice, for a team that already has labelled flaky tests.
+
+\subsection{Completely new projects}
+
+The strongest test is to train on the Pinto data and to predict tests of projects that never appear in the training data. Table~\ref{tab:e2c} shows the results on IDoFT and FlakeFlagger.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{E2c: training on Pinto data, testing on projects absent from training. ``Base rate'' is the share of flaky tests in the test set.}
+\label{tab:e2c}
+\begin{tabular}{l l l l r r r r r}
+\toprule
+Train & Test & Model & Vocabulary & Prec. & Rec. & F1 & AUC & Base rate \\
+\midrule
+Matched & IDoFT & LR & all words & 0.835 & 0.390 & 0.532 & 0.505 & 0.831 \\
+Matched & IDoFT & RF & all words & 0.862 & 0.302 & 0.447 & 0.510 & 0.831 \\
+Matched & IDoFT & LR & $\geq$ 3 proj. & 0.840 & 0.434 & 0.572 & 0.514 & 0.831 \\
+Matched & IDoFT & RF & $\geq$ 3 proj. & 0.858 & 0.344 & 0.491 & 0.508 & 0.831 \\
+Matched & FlakeFlagger & LR & all words & 0.027 & 0.619 & 0.052 & 0.664 & 0.01 \\
+Matched & FlakeFlagger & RF & all words & 0.041 & 0.508 & 0.075 & 0.634 & 0.01 \\
+Matched & FlakeFlagger & LR & $\geq$ 3 proj. & 0.027 & 0.635 & 0.051 & 0.668 & 0.01 \\
+Matched & FlakeFlagger & RF & $\geq$ 3 proj. & 0.035 & 0.564 & 0.065 & 0.641 & 0.01 \\
+\midrule
+Balanced & IDoFT & LR & all words & 0.873 & 0.203 & 0.330 & 0.528 & 0.831 \\
+Balanced & IDoFT & RF & all words & 0.812 & 0.102 & 0.181 & 0.511 & 0.831 \\
+Balanced & IDoFT & LR & $\geq$ 3 proj. & 0.848 & 0.268 & 0.408 & 0.507 & 0.831 \\
+Balanced & IDoFT & RF & $\geq$ 3 proj. & 0.810 & 0.164 & 0.272 & 0.513 & 0.831 \\
+Balanced & FlakeFlagger & LR & all words & 0.028 & 0.432 & 0.053 & 0.554 & 0.02 \\
+Balanced & FlakeFlagger & RF & all words & 0.040 & 0.280 & 0.070 & 0.507 & 0.02 \\
+Balanced & FlakeFlagger & LR & $\geq$ 3 proj. & 0.026 & 0.424 & 0.049 & 0.555 & 0.02 \\
+Balanced & FlakeFlagger & RF & $\geq$ 3 proj. & 0.026 & 0.246 & 0.047 & 0.507 & 0.02 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/fig3_generalisation.png}
+\caption{E2: recall and ROC-AUC of logistic regression (trained on the project-matched data) within projects, across projects (leave-one-project-out), on IDoFT and on FlakeFlagger.}
+\label{fig:generalisation}
+\end{figure}
+
+On IDoFT, which has 287 unseen projects when trained on the project-matched data, ROC-AUC is about 0.51, which is chance level. Precision (0.84 for logistic regression) equals the base rate of 0.83 flaky tests in the test set, so a flagged test is no more likely to be flaky than any other: the model has no skill. On FlakeFlagger (8 unseen projects, 1\% flaky tests) the logistic regression model finds 62\% of the flaky tests (recall 0.62), but its precision is 0.027, about 2.7 times the base rate, with AUC 0.66. This is a weak signal, but the model also raises many false alarms, so it is not practical as a detector. Trained on the balanced dataset the results are weaker (AUC 0.51 to 0.55), as expected from the project artefacts of Section~\ref{sec:whyhigh}.
+
+The vocabulary filter has a small effect: on IDoFT, for example, it raises the recall of logistic regression from 0.39 to 0.43, but AUC remains at 0.51. Filtering words does not restore generalisation (Figure~\ref{fig:generalisation}).
+
+\section{E3: Do 100 Reruns Miss Rarely Failing Tests?}
+\label{sec:e3}
+
+Of the tests of Pinto et al.\ and FlakeFlagger, 7,153 could be matched by name. Table~\ref{tab:e3} shows the agreement of the two labellings.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{E3: labels of Pinto et al.\ (100 reruns) versus FlakeFlagger (10,000 reruns) for the 7,153 matched tests.}
+\label{tab:e3}
+\begin{tabular}{l r r}
+\toprule
+ & FlakeFlagger non-flaky & FlakeFlagger flaky \\
+\midrule
+Pinto non-flaky (7,015) & 6,976 & 39 \\
+Pinto flaky (138) & 73 & 65 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Of the 7,015 tests that Pinto et al.\ labelled non-flaky, 39 (0.56\%) failed in FlakeFlagger's 10,000 reruns. They are plausibly tests whose failures are rare enough to survive 100 reruns. Two of them are in Pinto's balanced sample. They are concentrated in few projects: hector (17 of 79 matched tests), logback (7 of 371), wro4j (6 of 912), undertow (5 of 153) and one each in spring-boot, assertj-core, commons-exec and zxing. In the other direction, 73 of the 138 Pinto-flaky tests that were matched never failed in FlakeFlagger.
+
+The vocabulary model (trained without the matched tests) flags 33\% of the 39 re-labelled tests with logistic regression, against 2.9\% of the confirmed-stable tests, about 11 times as often; Random Forest flags 2.6\% against 0.23\%. The vocabulary therefore carries some signal about tests that fail rarely, but the sample is small.
+
+\emph{Caveat.} The two studies ran the tests at different revisions of the projects, and we did not rerun any test ourselves. Part of the disagreement can come from code changes between revisions. We therefore regard the 39 tests as evidence, not proof, that 100-rerun labels under-report flakiness.
+
+\section{E4: Predicting the Root Cause}
+\label{sec:e4}
+
+\subsection{FlakyCat}
+
+Table~\ref{tab:e4models} compares the models for the seven FlakyCat classes (451 tests from 167 projects) with the two dummy baselines.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{E4 on FlakyCat: repeated stratified 5-fold cross-validation (macro-F1 with standard deviation over folds) and cross-project (GroupKFold) results.}
+\label{tab:e4models}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l r r r r r}
+\toprule
+Model & Macro-F1 & $\pm$ sd & Accuracy & Cross-proj.\ macro-F1 & Cross-proj.\ acc. \\
+\midrule
+Logistic regression & 0.586 & 0.051 & 0.638 & 0.479 & 0.501 \\
+Linear SVM & 0.584 & 0.058 & 0.635 & 0.458 & 0.488 \\
+Random Forest & 0.499 & 0.051 & 0.606 & 0.370 & 0.481 \\
+Complement NB & 0.530 & 0.048 & 0.582 & 0.395 & 0.406 \\
+\midrule
+Dummy (most frequent) & 0.062 & 0.000 & 0.277 & 0.038 & 0.160 \\
+Dummy (stratified) & 0.151 & 0.042 & 0.193 & 0.140 & 0.186 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Logistic regression is the best model with macro-F1 $=0.59\pm0.05$, against 0.15 for stratified random guessing. When the folds are grouped by project, the macro-F1 drops to 0.48, which is still well above the baselines but shows that part of the signal is again project-specific. Table~\ref{tab:e4class} shows the results per class for a single 5-fold run of logistic regression.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{E4 on FlakyCat: per-class results of logistic regression (single 5-fold run).}
+\label{tab:e4class}
+\begin{tabular}{l r r r r}
+\toprule
+Class & Precision & Recall & F1 & Support \\
+\midrule
+Async wait & 0.573 & 0.720 & 0.638 & 125 \\
+Test order dependency & 0.773 & 0.728 & 0.750 & 103 \\
+Other & 0.439 & 0.353 & 0.391 & 51 \\
+Unordered collections & 0.717 & 0.843 & 0.775 & 51 \\
+Concurrency & 0.433 & 0.271 & 0.333 & 48 \\
+Time & 0.743 & 0.619 & 0.675 & 42 \\
+Network & 0.419 & 0.419 & 0.419 & 31 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/fig5_rootcause_per_class.png}
+\caption{E4 on FlakyCat: per-class precision and recall of logistic regression.}
+\label{fig:perclass}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/fig4_rootcause_confusion.png}
+\caption{E4 on FlakyCat: confusion matrix of logistic regression (rows: true class, columns: predicted class).}
+\label{fig:confusion}
+\end{figure}
+
+The classes with a clear lexical signature are predicted best: unordered collections (F1 0.78), test order dependency (0.75) and time (0.68). Concurrency is the hardest class (F1 0.33, recall 0.27). The confusion matrix (Figure~\ref{fig:confusion}) shows why: 19 of the 48 concurrency tests are predicted as async wait, and 11 of the 31 network tests are also predicted as async wait. Async wait is the largest class (125 tests), so uncertain tests tend to be assigned to it. The class Other is heterogeneous by construction, since it merges seven categories, and is also hard.
+
+\subsection{IDoFT coarse root causes}
+
+On IDoFT (3,080 tests from 285 projects, four groups) logistic regression reaches macro-F1 $=0.85\pm0.01$ with random cross-validation, but only $0.32$ when the folds are grouped by project; random guessing gives 0.26. Table~\ref{tab:idoftclass} gives the per-class results of one run.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{E4 on IDoFT: per-class results of logistic regression (single 5-fold run, random split).}
+\label{tab:idoftclass}
+\begin{tabular}{l r r r r}
+\toprule
+Group & Precision & Recall & F1 & Support \\
+\midrule
+implementation-dependent & 0.922 & 0.934 & 0.928 & 1,562 \\
+order-dependent & 0.850 & 0.852 & 0.851 & 909 \\
+non-deterministic & 0.784 & 0.788 & 0.786 & 415 \\
+non-idempotent-outcome & 0.924 & 0.814 & 0.866 & 194 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The gap between 0.85 and 0.32 indicates that the IDoFT categories cluster by project, so that a random split lets the model recognise the project again. Unlike FlakyCat, whose labels are manual and spread over 167 projects, IDoFT does not support the claim that vocabulary identifies the root cause across projects.
+
+\subsection{Evidence words}
+
+An advantage of the bag-of-words model is that it can show the words behind a prediction. Table~\ref{tab:topwords} lists the seven words with the highest weight in logistic regression for each FlakyCat class.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{E4 on FlakyCat: words with the highest logistic-regression weight per class.}
+\label{tab:topwords}
+\begin{tabularx}{\textwidth}{l Y}
+\toprule
+Class & Top words \\
+\midrule
+Async wait & \emph{sleep, thread, service, wait, workflow, transport, url} \\
+Concurrency & \emph{thread, pool, join, threads, function, future, journal} \\
+Network & \emph{socket, http, address, network, port, server, configuration} \\
+Other & \emph{random, file, runtime, memory, details, generator, filename} \\
+Test order dependency & \emph{naming, dir, test, ais, exec, factory, lookup} \\
+Time & \emph{time, date, duration, timestamp, millis, nanos, nano} \\
+Unordered collections & \emph{json, field, graph, enum, list, object, map} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Most lists are readable by a developer: \emph{sleep}, \emph{wait} and \emph{thread} for async wait; \emph{thread}, \emph{pool}, \emph{join} and \emph{future} for concurrency; \emph{socket}, \emph{http} and \emph{port} for network; \emph{time}, \emph{date} and \emph{millis} for time; \emph{json}, \emph{list} and \emph{map} for unordered collections. The words for test order dependency (\emph{naming}, \emph{ais}, \emph{exec}) are less interpretable and may reflect a few projects; words such as \emph{workflow} and \emph{journal} may likewise be project-specific. The evidence words are useful for a developer, but they have to be read critically.
+
+\section{Answer to the Research Question}
+\label{sec:answer}
+
+Our research question was whether a vocabulary-based classifier keeps high recall when it is applied to different projects, and whether the vocabulary also tells the root cause. The answer has two parts.
+
+\begin{enumerate}
+  \item \textbf{Flakiness detection does not transfer.} Pinto et al.\ are reproduced (F1 0.952), but the score is largely explained by the project: a project-only baseline reaches F1 0.90. On corrected data the model remains accurate within a project (F1 0.92--1.00), but recall for a held-out project falls from 0.97 to 0.67, and on completely new projects the ROC-AUC is 0.51 on IDoFT, no better than chance, and precision on FlakeFlagger is only about 2.7 times the base rate. Vocabulary is not a portable flakiness detector.
+  \item \textbf{Root-cause prediction is possible, with limits.} On manually labelled FlakyCat tests, vocabulary reaches macro-F1 0.59 against 0.15 for chance, with readable evidence words, and 0.48 across projects. The root-cause models also lose accuracy on unseen projects, and the coarse IDoFT groups fall from 0.85 to 0.32.
+\end{enumerate}
+
+\section{Threats to Validity}
+\label{sec:threats}
+
+\paragraph{Internal validity.}
+Our project-matched dataset removes the shortcut through the project name, but other dataset artefacts may remain. Results use one seed (42) for models and seed 0 for the matched sample. The 39 re-labelled tests of E3 are compared across different project revisions, so some may reflect code changes, and we did not rerun any test. The FlakyCat classes are small (31 to 125 tests per class), so per-class numbers are uncertain (about $\pm0.05$ macro-F1 across folds).
+
+\paragraph{External validity.}
+All data are Java tests from open-source projects, and the features are only bag-of-words counts without code structure or execution data. The conclusions may not hold for other languages or for industrial code. Only 8 unseen projects are available for FlakeFlagger, and 83\% of the IDoFT test set is flaky, so the two external sets differ strongly in their base rates.
+
+\paragraph{Construct validity.}
+Labels are only approximations of flakiness: Pinto's non-flaky label means ``passed 100 reruns'', which E3 shows can miss rare failures, and FlakeFlagger's label depends on 10,000 reruns in one environment. FlakyCat labels are manual and may contain disagreement; IDoFT categories come from detection tools and not from root-cause analysis. The ``Other'' class of FlakyCat merges seven different categories. Finally, the evidence words show correlation with a class, not causes in the code.
+% ======== end ch5_results.tex ========
+% ======== begin ch6_conclusion.tex ========
+\chapter{Conclusion and Future Work}
+\label{ch:conclusion}
+
+\section{Key Takeaways}
+\begin{itemize}
+  \item \textbf{The result of Pinto et al.\ can be reproduced.} Random Forest reaches F1 $=0.952$ on their data, but a model that sees only the project name already reaches F1 $=0.90$. The dataset is confounded by project: Oozie supplies 856 flaky and no non-flaky tests, and its words (\emph{job}, \emph{action}, \emph{services}) top the information-gain ranking.
+  \item \textbf{Vocabulary works within a project, not across projects.} On project-matched data, recall of logistic regression falls from 0.97 to 0.67 when the project is held out; on completely new projects the ROC-AUC on IDoFT is 0.51, no better than chance.
+  \item \textbf{100 reruns can miss rare failures.} Of 7,015 tests labelled non-flaky after 100 reruns, 39 (0.56\%) failed in FlakeFlagger's 10,000 reruns, with the caveat of different project revisions.
+  \item \textbf{Vocabulary suggests the root cause.} On FlakyCat, logistic regression reaches macro-F1 $=0.59$ (chance 0.15), with evidence words that a developer can read; across projects it falls to 0.48.
+\end{itemize}
+
+\section{Objectives Achieved}
+\begin{itemize}
+  \item[$\checkmark$] Reproduced the vocabulary-based flaky test classifier of Pinto et al.\ on the authors' own data.
+  \item[$\checkmark$] Tested it within projects and across projects, including projects that are completely new.
+  \item[$\checkmark$] Checked the labels of the original dataset for rarely failing tests.
+  \item[$\checkmark$] Predicted the root cause of flaky tests from vocabulary and explained the prediction with evidence words.
+  \item[$\checkmark$] Released public code and data, so that every number in this report can be regenerated.
+\end{itemize}
+
+\section{Core Message}
+\begin{quote}
+\emph{Words in test code are not a portable flakiness detector: the 0.95 F1 largely comes from recognising projects. It is a useful, explainable hint inside a project, and it can suggest the root cause.}
+\end{quote}
+
+\section{Future Work}
+\begin{itemize}
+  \item \textbf{Richer features.} Combine vocabulary with static test smells and with code language models such as CodeBERT, as in Flakify~\cite{fatima2022} and FlakyCat~\cite{akli2023}, and test whether they generalise to new projects better than bag-of-words.
+  \item \textbf{Project-invariant training.} Train models that cannot use project-specific words, for example by explicit project-adversarial training or by sampling that balances classes inside every project.
+  \item \textbf{Re-examine the 39 re-labelled tests.} Rerun them at a fixed revision of each project to separate real rare flakiness from changes in the code.
+  \item \textbf{Two-stage tool.} First flag a test as flaky, then suggest the root cause and a matching fix pattern to the developer.
+  \item \textbf{Other languages.} Repeat the study on Python, JavaScript and C++ projects.
+\end{itemize}
+% ======== end ch6_conclusion.tex ========
+
+% ======== begin references.tex ========
+\begin{thebibliography}{99}
+\addcontentsline{toc}{chapter}{References}
+\bibitem{luo2014} Q.~Luo, F.~Hariri, L.~Eloussi, and D.~Marinov, ``An empirical analysis of flaky tests,'' in \emph{Proc. 22nd ACM SIGSOFT Int. Symp. Foundations of Software Engineering (FSE)}, 2014, pp.~643--653, doi: 10.1145/2635868.2635920.
+\bibitem{parry2022} O.~Parry, G.~M.~Kapfhammer, M.~Hilton, and P.~McMinn, ``A survey of flaky tests,'' \emph{ACM Trans. Softw. Eng. Methodol. (TOSEM)}, vol.~31, no.~1, pp.~1--74, 2022, doi: 10.1145/3476105.
+\bibitem{pinto2020} G.~Pinto, B.~Miranda, S.~Dissanayake, M.~d'Amorim, C.~Treude, and A.~Bertolino, ``What is the vocabulary of flaky tests?'' in \emph{Proc. 17th Int. Conf. Mining Software Repositories (MSR)}, 2020, pp.~492--502, doi: 10.1145/3379597.3387482.
+\bibitem{haben2021} G.~Haben, S.~Habchi, M.~Papadakis, M.~Cordy, and Y.~Le~Traon, ``A replication study on the usability of code vocabulary in predicting flaky tests,'' in \emph{Proc. 18th IEEE/ACM Int. Conf. Mining Software Repositories (MSR)}, 2021, pp.~219--229, doi: 10.1109/MSR52588.2021.00034.
+\bibitem{alshammari2021} A.~Alshammari, C.~Morris, M.~Hilton, and J.~Bell, ``FlakeFlagger: Predicting flakiness without rerunning tests,'' in \emph{Proc. 43rd IEEE/ACM Int. Conf. Software Engineering (ICSE)}, 2021, pp.~1572--1584, doi: 10.1109/ICSE43902.2021.00140.
+\bibitem{akli2023} A.~Akli, G.~Haben, S.~Habchi, M.~Papadakis, and Y.~Le~Traon, ``FlakyCat: Predicting flaky tests categories using few-shot learning,'' in \emph{Proc. IEEE/ACM Int. Conf. Automation of Software Test (AST)}, 2023, pp.~140--151, doi: 10.1109/AST58925.2023.00018.
+\bibitem{bell2018} J.~Bell, O.~Legunsen, M.~Hilton, L.~Eloussi, T.~Yung, and D.~Marinov, ``DeFlaker: Automatically detecting flaky tests,'' in \emph{Proc. 40th Int. Conf. Software Engineering (ICSE)}, 2018, pp.~433--444, doi: 10.1145/3180155.3180164.
+\bibitem{lam2019} W.~Lam, R.~Oei, A.~Shi, D.~Marinov, and T.~Xie, ``iDFlakies: A framework for detecting and partially classifying flaky tests,'' in \emph{Proc. 12th IEEE Int. Conf. Software Testing, Verification and Validation (ICST)}, 2019, pp.~312--322, doi: 10.1109/ICST.2019.00038.
+\bibitem{fatima2022} S.~Fatima, T.~A.~Ghaleb, and L.~Briand, ``Flakify: A black-box, language model-based predictor for flaky tests,'' \emph{IEEE Trans. Softw. Eng.}, vol.~49, no.~4, pp.~1912--1927, 2023, doi: 10.1109/TSE.2022.3201209.
+\bibitem{gyori2016} A.~Gyori, B.~Lambeth, A.~Shi, O.~Legunsen, and D.~Marinov, ``NonDex: A tool for detecting and debugging wrong assumptions on Java API specifications,'' in \emph{Proc. 24th ACM SIGSOFT Int. Symp. Foundations of Software Engineering (FSE), Tool Demonstrations}, 2016, pp.~993--997, doi: 10.1145/2950290.2983932.
+\bibitem{pedregosa2011} F.~Pedregosa \emph{et al.}, ``Scikit-learn: Machine learning in Python,'' \emph{J. Mach. Learn. Res.}, vol.~12, pp.~2825--2830, 2011. [Online]. Available: https://jmlr.org/papers/v12/pedregosa11a.html
+\end{thebibliography}
+% ======== end references.tex ========
+
+\appendix
+% ======== begin appendix.tex ========
+\chapter{Repository and Reproduction}
+\label{app:repo}
+
+All code, processed data and results of this project are available at \repourl. Every number in this report is produced by the scripts in the repository.
+
+\section{Directory Structure}
+
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,breaklines=true]
+data/
+  README.md              data card: every file, column, known issue
+  SOURCES.md             upstream repositories, pinned commits, papers
+  processed/             the datasets used by all experiments (plain CSV)
+scripts/
+  fetch_sources.sh       clone the 4 upstream repositories (pinned commits)
+  build_datasets.py      upstream files -> data/processed/ (deterministic)
+src/flakyvocab/          tokenizer, models, evaluation loops
+experiments/
+  e1_replication.py      E1  replication + project-confounding check
+  e2_generalisation.py   E2  within / cross / new-project, vocab filter
+  e3_rare_failure.py     E3  100-rerun labels vs 10,000 reruns
+  e4_root_cause.py       E4  multi-class root-cause prediction
+  make_figures.py        figures in results/figures/
+results/                 every number in the report (CSV / JSON), figures
+tests/test_pipeline.py   tokenizer tests and dataset integrity checks
+predict.py               demo: flaky? which root cause? which words?
+report/                  final presentation and report sources
+\end{lstlisting}
+
+\section{Installation and Reproduction}
+
+\begin{lstlisting}[language=bash,basicstyle=\ttfamily\footnotesize,breaklines=true]
+pip install -r requirements.txt
+python -m pytest -q tests          # 8 checks: tokenizer + data integrity
+bash run_all.sh                    # all experiments + figures
+bash run_all.sh --rebuild-data     # first re-download sources and rebuild
+python predict.py examples/AsyncWaitExample.java
+\end{lstlisting}
+
+The full run takes about 8 minutes on a laptop CPU. The processed data are committed to the repository, so the experiments run without downloading anything; \texttt{--rebuild-data} fetches the four upstream repositories (about 450 MB) at the pinned commits and rebuilds \texttt{data/processed/} byte for byte.
+
+\section{Data Card Summary}
+
+All processed files are plain CSV (some gzip-compressed). Four columns are common to all datasets:
+
+\begin{itemize}
+  \item \texttt{test\_id}: fully qualified test name \path{package.Class.method} (IDoFT: \path{project:Class.method});
+  \item \texttt{project}: open-source project of the test (lower case);
+  \item \texttt{label}: 1 for flaky and 0 for non-flaky, as given by the source dataset;
+  \item \texttt{code}: source code of the test method, as distributed by the source dataset.
+\end{itemize}
+Further columns are \texttt{subset} (Pinto datasets), \texttt{idoft\_category} and \texttt{root\_cause\_group} (IDoFT), and \texttt{category} and \texttt{category\_7} (FlakyCat). The data card \texttt{data/README.md} documents every file and the known issues.
+
+\section{Demonstration of the Predictor}
+
+The script \texttt{predict.py} reads a Java test method and prints the probability of flakiness, the words pushing towards flaky, and the most likely root causes with evidence words. The output below is for an illustrative test that is not taken from any dataset.
+
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,breaklines=true]
+P(flaky) = 1.00  ->  FLAKY
+  words pushing towards flaky: job, client, id, the, status, url
+Most likely root cause, if flaky:
+  Async wait            0.71  evidence: sleep, client, thread, url, wait
+  Concurrency           0.17  evidence: thread, job, background, submit, for
+  Test order dependency 0.06  evidence: job, test, status, demo, public
+\end{lstlisting}
+
+Note that \emph{job} and \emph{id} push the prediction towards flaky. These are the Oozie words found in E1 (Section~\ref{sec:whyhigh}): the model has learned part of the dataset artefact, which illustrates why the flakiness output must be read as a hint and not as a verdict.
+% ======== end appendix.tex ========
+
+\end{document}

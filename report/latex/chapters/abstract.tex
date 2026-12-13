@@ -1,0 +1,29 @@
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+
+A flaky test is a test that both passes and fails on the same version of the code. Flaky tests waste
+developer time and reduce trust in continuous integration, and the usual way to detect them, rerunning
+tests many times, is expensive. Pinto et al.\ (MSR 2020) proposed predicting flakiness from the words
+that appear in the source code of a test and reported an F-measure of 0.95. This project examines how far
+that result holds and whether the same words can also indicate the root cause of flakiness.
+
+We first replicated the study on the authors' own data. A Random Forest reached an F1 of 0.952 (paper:
+0.95). However, the dataset is confounded by project: a model that sees only the project name, and no code,
+already reaches an F1 of 0.90. We therefore built a project-matched dataset in which non-flaky tests come
+from the same projects as the flaky ones. We then compared three evaluation settings: within a project,
+across projects, and on completely new projects. With logistic regression, recall falls from 0.97 within
+projects to 0.67 when the project of the test is held out, and on 287 unseen projects from IDoFT the ROC-AUC
+is 0.51, which is chance level. Using FlakeFlagger labels obtained from 10,000 reruns, we also checked
+whether labels based on 100 reruns miss rarely failing tests: 39 of 7,015 tests (0.56\%) labelled
+non-flaky were in fact flaky. Finally, we predicted the root cause of flakiness. On the 451 manually
+categorised tests of FlakyCat, logistic regression obtains a macro-F1 of 0.59 against 0.15 for a chance
+baseline, and 0.48 when tested on projects not seen in training; the words that drive each prediction (for
+example \texttt{sleep} and \texttt{thread} for async wait) are readable by a developer.
+
+We conclude that vocabulary-based prediction is a useful hint inside a project that already has labelled
+flaky tests, but it is not a portable flakiness detector, and that root-cause prediction is clearly better
+than chance but weaker on unseen projects. All code, data and results are available at \repourl.
+
+\medskip
+\noindent\textbf{Keywords:} flaky tests, software testing, test vocabulary, text classification,
+cross-project evaluation, root-cause prediction.

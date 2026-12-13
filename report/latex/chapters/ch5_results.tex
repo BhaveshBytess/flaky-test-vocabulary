@@ -1,0 +1,322 @@
+\chapter{Results and Discussion}
+\label{ch:results}
+
+This chapter reports the results of the four experiments defined in Chapter~\ref{ch:data}, discusses them, and answers the research question. All numbers are produced by the scripts in the repository and stored in \texttt{results/}.
+
+\section{E1: Replication of Pinto et al.}
+\label{sec:e1}
+
+Table~\ref{tab:e1} gives the results of stratified 10-fold cross-validation on the balanced dataset of Pinto et al.\ for the six classifiers and for the project-only baseline.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{E1: 10-fold cross-validation on the balanced dataset (mean over folds). The last row uses only the project name as feature.}
+\label{tab:e1}
+\begin{tabular}{l r r r r}
+\toprule
+Model & Precision & Recall & F1 & MCC \\
+\midrule
+Random Forest & 0.988 & 0.919 & 0.952 & 0.910 \\
+Decision Tree & 0.925 & 0.920 & 0.922 & 0.846 \\
+Naive Bayes & 0.964 & 0.849 & 0.902 & 0.823 \\
+Linear SVM & 0.975 & 0.946 & 0.960 & 0.923 \\
+k-NN & 0.944 & 0.950 & 0.947 & 0.893 \\
+Logistic regression & 0.974 & 0.944 & 0.958 & 0.919 \\
+\midrule
+Project-only baseline & 1.000 & 0.817 & 0.899 & 0.831 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The replication succeeds. Random Forest reaches F1 $=0.952$ against the 0.95 reported by Pinto et al.~\cite{pinto2020}; the linear SVM and logistic regression reach 0.96. The 80/20 holdout split with Random Forest (561 tests) gives F1 $=0.947$ (precision 0.974, recall 0.921, MCC 0.898), consistent with the cross-validation.
+
+However, the project-only baseline, which never sees the test code, already reaches F1 $=0.90$ and MCC $=0.83$. The high score is therefore at least partly explained by the project, not by the vocabulary of the test. On our project-matched dataset the picture changes (Figure~\ref{fig:replication}): the project-only baseline falls to MCC $=-0.03$ (no skill), while the vocabulary models still score F1 between 0.91 (Naive Bayes) and 0.96 (Random Forest, SVM and logistic regression) under random cross-validation, with MCC between 0.78 and 0.90. Under random splits the vocabulary model therefore still works on the corrected data; the question is whether it does so for the right reason, which E2 addresses.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/fig1_replication_mcc.png}
+\caption{E1: MCC of the six models and the project-only baseline on the balanced dataset of Pinto et al.\ and on our project-matched dataset.}
+\label{fig:replication}
+\end{figure}
+
+\section{Why Is the Score So High?}
+\label{sec:whyhigh}
+
+We ranked all words by information gain on the balanced dataset. The words highlighted by Pinto et al.\ as indicative of flakiness are ranked very high: \emph{job} is ranked 1, \emph{id} 2, \emph{action} 3, \emph{oozie} 4, \emph{table} 5 and \emph{services} 7. In contrast, words one would expect from the literature~\cite{luo2014,parry2022} are ranked low: \emph{cluster} is ranked 28, \emph{sleep} 249 and \emph{thread} 1,033.
+
+The reason is shown by the distribution of the top words across projects. For \emph{job}, \emph{action} and \emph{services}, 97\%, 91\% and 97\% of all occurrences, respectively, come from Oozie, the project that supplies 856 flaky and no non-flaky tests. Of the top-20 words, nearly all come predominantly from Oozie; for example \emph{coord}, \emph{workflow}, \emph{coordinator}, \emph{wf} and \emph{jpa} occur only there. These words identify the project, and since Oozie is entirely flaky in the dataset, they identify the label. Combined with the other data quality issues of Section~\ref{sec:quality}, the vocabulary classifier of the original study partly learns \emph{which project a test belongs to}.
+
+\section{E2: Within-Project versus Cross-Project Prediction}
+\label{sec:e2}
+
+\subsection{Held-out projects in the same dataset}
+
+Table~\ref{tab:e2a} compares, on the project-matched data and with the same tests, a random (within-project mixed) split with leave-one-project-out. Predictions are pooled over folds.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{E2a: random (mixed) split versus leave-one-project-out on the project-matched dataset. The vocabulary filter keeps words used in at least 3 training projects.}
+\label{tab:e2a}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l l r r r r r}
+\toprule
+Model & Regime & Precision & Recall & F1 & MCC & ROC-AUC \\
+\midrule
+Logistic regression & within-project (mixed) & 0.949 & 0.973 & 0.961 & 0.890 & 0.988 \\
+ & cross-project & 0.801 & 0.673 & 0.731 & 0.364 & 0.748 \\
+ & cross-project, vocab.\ $\geq$ 3 proj. & 0.793 & 0.663 & 0.722 & 0.343 & 0.736 \\
+\midrule
+Random Forest & within-project (mixed) & 0.943 & 0.974 & 0.958 & 0.881 & 0.990 \\
+ & cross-project & 0.849 & 0.656 & 0.740 & 0.431 & 0.803 \\
+ & cross-project, vocab.\ $\geq$ 3 proj. & 0.842 & 0.701 & 0.765 & 0.452 & 0.793 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+When the project of a test is held out, the recall of logistic regression falls from 0.97 to 0.67, F1 from 0.96 to 0.73 and MCC from 0.89 to 0.36. Random Forest behaves similarly (F1 from 0.96 to 0.74). The vocabulary filter has a small effect: Random Forest improves from F1 0.74 to 0.77, logistic regression does not improve.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/fig2_within_vs_cross_recall.png}
+\caption{E2a: per-project recall of logistic regression, within-project (mixed) split versus leave-one-project-out, for projects with at least 10 flaky tests.}
+\label{fig:within_cross}
+\end{figure}
+
+Figure~\ref{fig:within_cross} shows that the loss is uneven across projects. Hadoop is almost unaffected (recall 0.94 in both regimes), whereas the recall of Oozie drops from 0.99 to 0.61, of Spring Boot from 0.93 to 0.43 and of wro4j from 0.70 to 0.10 (0 with the vocabulary filter). A plausible reading is that these projects use words that other projects do not share, so that the model has little to transfer; we did not test this explanation separately.
+
+\subsection{Strict within-project models}
+
+Table~\ref{tab:e2b} reports models trained and tested inside a single project (5-fold cross-validation), for the four projects with at least 30 tests of each class.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{E2b: strict within-project 5-fold cross-validation.}
+\label{tab:e2b}
+\begin{tabular}{l l r r r r r}
+\toprule
+Project & Model & Flaky & Non-flaky & Precision & Recall & F1 \\
+\midrule
+Hadoop & Logistic regression & 234 & 234 & 0.923 & 0.922 & 0.921 \\
+ & Random Forest & 234 & 234 & 0.953 & 0.884 & 0.917 \\
+HBase & Logistic regression & 71 & 71 & 0.987 & 0.945 & 0.964 \\
+ & Random Forest & 71 & 71 & 0.987 & 0.930 & 0.957 \\
+OkHttp & Logistic regression & 66 & 66 & 0.971 & 0.970 & 0.970 \\
+ & Random Forest & 66 & 66 & 0.957 & 0.970 & 0.963 \\
+Oozie & Logistic regression & 856 & 314 & 0.996 & 1.000 & 0.998 \\
+ & Random Forest & 856 & 314 & 0.999 & 1.000 & 0.999 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Inside one project the vocabulary works well (F1 between 0.92 and 1.00): within a project, flaky and stable tests do differ in the words they use. This is the setting where vocabulary is useful in practice, for a team that already has labelled flaky tests.
+
+\subsection{Completely new projects}
+
+The strongest test is to train on the Pinto data and to predict tests of projects that never appear in the training data. Table~\ref{tab:e2c} shows the results on IDoFT and FlakeFlagger.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{E2c: training on Pinto data, testing on projects absent from training. ``Base rate'' is the share of flaky tests in the test set.}
+\label{tab:e2c}
+\begin{tabular}{l l l l r r r r r}
+\toprule
+Train & Test & Model & Vocabulary & Prec. & Rec. & F1 & AUC & Base rate \\
+\midrule
+Matched & IDoFT & LR & all words & 0.835 & 0.390 & 0.532 & 0.505 & 0.831 \\
+Matched & IDoFT & RF & all words & 0.862 & 0.302 & 0.447 & 0.510 & 0.831 \\
+Matched & IDoFT & LR & $\geq$ 3 proj. & 0.840 & 0.434 & 0.572 & 0.514 & 0.831 \\
+Matched & IDoFT & RF & $\geq$ 3 proj. & 0.858 & 0.344 & 0.491 & 0.508 & 0.831 \\
+Matched & FlakeFlagger & LR & all words & 0.027 & 0.619 & 0.052 & 0.664 & 0.01 \\
+Matched & FlakeFlagger & RF & all words & 0.041 & 0.508 & 0.075 & 0.634 & 0.01 \\
+Matched & FlakeFlagger & LR & $\geq$ 3 proj. & 0.027 & 0.635 & 0.051 & 0.668 & 0.01 \\
+Matched & FlakeFlagger & RF & $\geq$ 3 proj. & 0.035 & 0.564 & 0.065 & 0.641 & 0.01 \\
+\midrule
+Balanced & IDoFT & LR & all words & 0.873 & 0.203 & 0.330 & 0.528 & 0.831 \\
+Balanced & IDoFT & RF & all words & 0.812 & 0.102 & 0.181 & 0.511 & 0.831 \\
+Balanced & IDoFT & LR & $\geq$ 3 proj. & 0.848 & 0.268 & 0.408 & 0.507 & 0.831 \\
+Balanced & IDoFT & RF & $\geq$ 3 proj. & 0.810 & 0.164 & 0.272 & 0.513 & 0.831 \\
+Balanced & FlakeFlagger & LR & all words & 0.028 & 0.432 & 0.053 & 0.554 & 0.02 \\
+Balanced & FlakeFlagger & RF & all words & 0.040 & 0.280 & 0.070 & 0.507 & 0.02 \\
+Balanced & FlakeFlagger & LR & $\geq$ 3 proj. & 0.026 & 0.424 & 0.049 & 0.555 & 0.02 \\
+Balanced & FlakeFlagger & RF & $\geq$ 3 proj. & 0.026 & 0.246 & 0.047 & 0.507 & 0.02 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/fig3_generalisation.png}
+\caption{E2: recall and ROC-AUC of logistic regression (trained on the project-matched data) within projects, across projects (leave-one-project-out), on IDoFT and on FlakeFlagger.}
+\label{fig:generalisation}
+\end{figure}
+
+On IDoFT, which has 287 unseen projects when trained on the project-matched data, ROC-AUC is about 0.51, which is chance level. Precision (0.84 for logistic regression) equals the base rate of 0.83 flaky tests in the test set, so a flagged test is no more likely to be flaky than any other: the model has no skill. On FlakeFlagger (8 unseen projects, 1\% flaky tests) the logistic regression model finds 62\% of the flaky tests (recall 0.62), but its precision is 0.027, about 2.7 times the base rate, with AUC 0.66. This is a weak signal, but the model also raises many false alarms, so it is not practical as a detector. Trained on the balanced dataset the results are weaker (AUC 0.51 to 0.55), as expected from the project artefacts of Section~\ref{sec:whyhigh}.
+
+The vocabulary filter has a small effect: on IDoFT, for example, it raises the recall of logistic regression from 0.39 to 0.43, but AUC remains at 0.51. Filtering words does not restore generalisation (Figure~\ref{fig:generalisation}).
+
+\section{E3: Do 100 Reruns Miss Rarely Failing Tests?}
+\label{sec:e3}
+
+Of the tests of Pinto et al.\ and FlakeFlagger, 7,153 could be matched by name. Table~\ref{tab:e3} shows the agreement of the two labellings.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{E3: labels of Pinto et al.\ (100 reruns) versus FlakeFlagger (10,000 reruns) for the 7,153 matched tests.}
+\label{tab:e3}
+\begin{tabular}{l r r}
+\toprule
+ & FlakeFlagger non-flaky & FlakeFlagger flaky \\
+\midrule
+Pinto non-flaky (7,015) & 6,976 & 39 \\
+Pinto flaky (138) & 73 & 65 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Of the 7,015 tests that Pinto et al.\ labelled non-flaky, 39 (0.56\%) failed in FlakeFlagger's 10,000 reruns. They are plausibly tests whose failures are rare enough to survive 100 reruns. Two of them are in Pinto's balanced sample. They are concentrated in few projects: hector (17 of 79 matched tests), logback (7 of 371), wro4j (6 of 912), undertow (5 of 153) and one each in spring-boot, assertj-core, commons-exec and zxing. In the other direction, 73 of the 138 Pinto-flaky tests that were matched never failed in FlakeFlagger.
+
+The vocabulary model (trained without the matched tests) flags 33\% of the 39 re-labelled tests with logistic regression, against 2.9\% of the confirmed-stable tests, about 11 times as often; Random Forest flags 2.6\% against 0.23\%. The vocabulary therefore carries some signal about tests that fail rarely, but the sample is small.
+
+\emph{Caveat.} The two studies ran the tests at different revisions of the projects, and we did not rerun any test ourselves. Part of the disagreement can come from code changes between revisions. We therefore regard the 39 tests as evidence, not proof, that 100-rerun labels under-report flakiness.
+
+\section{E4: Predicting the Root Cause}
+\label{sec:e4}
+
+\subsection{FlakyCat}
+
+Table~\ref{tab:e4models} compares the models for the seven FlakyCat classes (451 tests from 167 projects) with the two dummy baselines.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{E4 on FlakyCat: repeated stratified 5-fold cross-validation (macro-F1 with standard deviation over folds) and cross-project (GroupKFold) results.}
+\label{tab:e4models}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l r r r r r}
+\toprule
+Model & Macro-F1 & $\pm$ sd & Accuracy & Cross-proj.\ macro-F1 & Cross-proj.\ acc. \\
+\midrule
+Logistic regression & 0.586 & 0.051 & 0.638 & 0.479 & 0.501 \\
+Linear SVM & 0.584 & 0.058 & 0.635 & 0.458 & 0.488 \\
+Random Forest & 0.499 & 0.051 & 0.606 & 0.370 & 0.481 \\
+Complement NB & 0.530 & 0.048 & 0.582 & 0.395 & 0.406 \\
+\midrule
+Dummy (most frequent) & 0.062 & 0.000 & 0.277 & 0.038 & 0.160 \\
+Dummy (stratified) & 0.151 & 0.042 & 0.193 & 0.140 & 0.186 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Logistic regression is the best model with macro-F1 $=0.59\pm0.05$, against 0.15 for stratified random guessing. When the folds are grouped by project, the macro-F1 drops to 0.48, which is still well above the baselines but shows that part of the signal is again project-specific. Table~\ref{tab:e4class} shows the results per class for a single 5-fold run of logistic regression.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{E4 on FlakyCat: per-class results of logistic regression (single 5-fold run).}
+\label{tab:e4class}
+\begin{tabular}{l r r r r}
+\toprule
+Class & Precision & Recall & F1 & Support \\
+\midrule
+Async wait & 0.573 & 0.720 & 0.638 & 125 \\
+Test order dependency & 0.773 & 0.728 & 0.750 & 103 \\
+Other & 0.439 & 0.353 & 0.391 & 51 \\
+Unordered collections & 0.717 & 0.843 & 0.775 & 51 \\
+Concurrency & 0.433 & 0.271 & 0.333 & 48 \\
+Time & 0.743 & 0.619 & 0.675 & 42 \\
+Network & 0.419 & 0.419 & 0.419 & 31 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/fig5_rootcause_per_class.png}
+\caption{E4 on FlakyCat: per-class precision and recall of logistic regression.}
+\label{fig:perclass}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/fig4_rootcause_confusion.png}
+\caption{E4 on FlakyCat: confusion matrix of logistic regression (rows: true class, columns: predicted class).}
+\label{fig:confusion}
+\end{figure}
+
+The classes with a clear lexical signature are predicted best: unordered collections (F1 0.78), test order dependency (0.75) and time (0.68). Concurrency is the hardest class (F1 0.33, recall 0.27). The confusion matrix (Figure~\ref{fig:confusion}) shows why: 19 of the 48 concurrency tests are predicted as async wait, and 11 of the 31 network tests are also predicted as async wait. Async wait is the largest class (125 tests), so uncertain tests tend to be assigned to it. The class Other is heterogeneous by construction, since it merges seven categories, and is also hard.
+
+\subsection{IDoFT coarse root causes}
+
+On IDoFT (3,080 tests from 285 projects, four groups) logistic regression reaches macro-F1 $=0.85\pm0.01$ with random cross-validation, but only $0.32$ when the folds are grouped by project; random guessing gives 0.26. Table~\ref{tab:idoftclass} gives the per-class results of one run.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{E4 on IDoFT: per-class results of logistic regression (single 5-fold run, random split).}
+\label{tab:idoftclass}
+\begin{tabular}{l r r r r}
+\toprule
+Group & Precision & Recall & F1 & Support \\
+\midrule
+implementation-dependent & 0.922 & 0.934 & 0.928 & 1,562 \\
+order-dependent & 0.850 & 0.852 & 0.851 & 909 \\
+non-deterministic & 0.784 & 0.788 & 0.786 & 415 \\
+non-idempotent-outcome & 0.924 & 0.814 & 0.866 & 194 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The gap between 0.85 and 0.32 indicates that the IDoFT categories cluster by project, so that a random split lets the model recognise the project again. Unlike FlakyCat, whose labels are manual and spread over 167 projects, IDoFT does not support the claim that vocabulary identifies the root cause across projects.
+
+\subsection{Evidence words}
+
+An advantage of the bag-of-words model is that it can show the words behind a prediction. Table~\ref{tab:topwords} lists the seven words with the highest weight in logistic regression for each FlakyCat class.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{E4 on FlakyCat: words with the highest logistic-regression weight per class.}
+\label{tab:topwords}
+\begin{tabularx}{\textwidth}{l Y}
+\toprule
+Class & Top words \\
+\midrule
+Async wait & \emph{sleep, thread, service, wait, workflow, transport, url} \\
+Concurrency & \emph{thread, pool, join, threads, function, future, journal} \\
+Network & \emph{socket, http, address, network, port, server, configuration} \\
+Other & \emph{random, file, runtime, memory, details, generator, filename} \\
+Test order dependency & \emph{naming, dir, test, ais, exec, factory, lookup} \\
+Time & \emph{time, date, duration, timestamp, millis, nanos, nano} \\
+Unordered collections & \emph{json, field, graph, enum, list, object, map} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Most lists are readable by a developer: \emph{sleep}, \emph{wait} and \emph{thread} for async wait; \emph{thread}, \emph{pool}, \emph{join} and \emph{future} for concurrency; \emph{socket}, \emph{http} and \emph{port} for network; \emph{time}, \emph{date} and \emph{millis} for time; \emph{json}, \emph{list} and \emph{map} for unordered collections. The words for test order dependency (\emph{naming}, \emph{ais}, \emph{exec}) are less interpretable and may reflect a few projects; words such as \emph{workflow} and \emph{journal} may likewise be project-specific. The evidence words are useful for a developer, but they have to be read critically.
+
+\section{Answer to the Research Question}
+\label{sec:answer}
+
+Our research question was whether a vocabulary-based classifier keeps high recall when it is applied to different projects, and whether the vocabulary also tells the root cause. The answer has two parts.
+
+\begin{enumerate}
+  \item \textbf{Flakiness detection does not transfer.} Pinto et al.\ are reproduced (F1 0.952), but the score is largely explained by the project: a project-only baseline reaches F1 0.90. On corrected data the model remains accurate within a project (F1 0.92--1.00), but recall for a held-out project falls from 0.97 to 0.67, and on completely new projects the ROC-AUC is 0.51 on IDoFT, no better than chance, and precision on FlakeFlagger is only about 2.7 times the base rate. Vocabulary is not a portable flakiness detector.
+  \item \textbf{Root-cause prediction is possible, with limits.} On manually labelled FlakyCat tests, vocabulary reaches macro-F1 0.59 against 0.15 for chance, with readable evidence words, and 0.48 across projects. The root-cause models also lose accuracy on unseen projects, and the coarse IDoFT groups fall from 0.85 to 0.32.
+\end{enumerate}
+
+\section{Threats to Validity}
+\label{sec:threats}
+
+\paragraph{Internal validity.}
+Our project-matched dataset removes the shortcut through the project name, but other dataset artefacts may remain. Results use one seed (42) for models and seed 0 for the matched sample. The 39 re-labelled tests of E3 are compared across different project revisions, so some may reflect code changes, and we did not rerun any test. The FlakyCat classes are small (31 to 125 tests per class), so per-class numbers are uncertain (about $\pm0.05$ macro-F1 across folds).
+
+\paragraph{External validity.}
+All data are Java tests from open-source projects, and the features are only bag-of-words counts without code structure or execution data. The conclusions may not hold for other languages or for industrial code. Only 8 unseen projects are available for FlakeFlagger, and 83\% of the IDoFT test set is flaky, so the two external sets differ strongly in their base rates.
+
+\paragraph{Construct validity.}
+Labels are only approximations of flakiness: Pinto's non-flaky label means ``passed 100 reruns'', which E3 shows can miss rare failures, and FlakeFlagger's label depends on 10,000 reruns in one environment. FlakyCat labels are manual and may contain disagreement; IDoFT categories come from detection tools and not from root-cause analysis. The ``Other'' class of FlakyCat merges seven different categories. Finally, the evidence words show correlation with a class, not causes in the code.

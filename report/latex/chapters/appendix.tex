@@ -1,0 +1,66 @@
+\chapter{Repository and Reproduction}
+\label{app:repo}
+
+All code, processed data and results of this project are available at \repourl. Every number in this report is produced by the scripts in the repository.
+
+\section{Directory Structure}
+
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,breaklines=true]
+data/
+  README.md              data card: every file, column, known issue
+  SOURCES.md             upstream repositories, pinned commits, papers
+  processed/             the datasets used by all experiments (plain CSV)
+scripts/
+  fetch_sources.sh       clone the 4 upstream repositories (pinned commits)
+  build_datasets.py      upstream files -> data/processed/ (deterministic)
+src/flakyvocab/          tokenizer, models, evaluation loops
+experiments/
+  e1_replication.py      E1  replication + project-confounding check
+  e2_generalisation.py   E2  within / cross / new-project, vocab filter
+  e3_rare_failure.py     E3  100-rerun labels vs 10,000 reruns
+  e4_root_cause.py       E4  multi-class root-cause prediction
+  make_figures.py        figures in results/figures/
+results/                 every number in the report (CSV / JSON), figures
+tests/test_pipeline.py   tokenizer tests and dataset integrity checks
+predict.py               demo: flaky? which root cause? which words?
+report/                  final presentation and report sources
+\end{lstlisting}
+
+\section{Installation and Reproduction}
+
+\begin{lstlisting}[language=bash,basicstyle=\ttfamily\footnotesize,breaklines=true]
+pip install -r requirements.txt
+python -m pytest -q tests          # 8 checks: tokenizer + data integrity
+bash run_all.sh                    # all experiments + figures
+bash run_all.sh --rebuild-data     # first re-download sources and rebuild
+python predict.py examples/AsyncWaitExample.java
+\end{lstlisting}
+
+The full run takes about 8 minutes on a laptop CPU. The processed data are committed to the repository, so the experiments run without downloading anything; \texttt{--rebuild-data} fetches the four upstream repositories (about 450 MB) at the pinned commits and rebuilds \texttt{data/processed/} byte for byte.
+
+\section{Data Card Summary}
+
+All processed files are plain CSV (some gzip-compressed). Four columns are common to all datasets:
+
+\begin{itemize}
+  \item \texttt{test\_id}: fully qualified test name \path{package.Class.method} (IDoFT: \path{project:Class.method});
+  \item \texttt{project}: open-source project of the test (lower case);
+  \item \texttt{label}: 1 for flaky and 0 for non-flaky, as given by the source dataset;
+  \item \texttt{code}: source code of the test method, as distributed by the source dataset.
+\end{itemize}
+Further columns are \texttt{subset} (Pinto datasets), \texttt{idoft\_category} and \texttt{root\_cause\_group} (IDoFT), and \texttt{category} and \texttt{category\_7} (FlakyCat). The data card \texttt{data/README.md} documents every file and the known issues.
+
+\section{Demonstration of the Predictor}
+
+The script \texttt{predict.py} reads a Java test method and prints the probability of flakiness, the words pushing towards flaky, and the most likely root causes with evidence words. The output below is for an illustrative test that is not taken from any dataset.
+
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,breaklines=true]
+P(flaky) = 1.00  ->  FLAKY
+  words pushing towards flaky: job, client, id, the, status, url
+Most likely root cause, if flaky:
+  Async wait            0.71  evidence: sleep, client, thread, url, wait
+  Concurrency           0.17  evidence: thread, job, background, submit, for
+  Test order dependency 0.06  evidence: job, test, status, demo, public
+\end{lstlisting}
+
+Note that \emph{job} and \emph{id} push the prediction towards flaky. These are the Oozie words found in E1 (Section~\ref{sec:whyhigh}): the model has learned part of the dataset artefact, which illustrates why the flakiness output must be read as a hint and not as a verdict.

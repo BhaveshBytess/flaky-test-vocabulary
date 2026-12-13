@@ -1,0 +1,75 @@
+\chapter{Introduction}
+
+\section{Background}
+Automated tests are the main safety net of modern software development. In continuous integration (CI),
+the test suite runs after every change, and a failing test tells the developer that the change may have
+broken something. This signal is only useful if a failure means a real problem. A \emph{flaky test} is a
+test that can both pass and fail when run repeatedly on the same version of the code, without any change to
+the code or the tests. The outcome depends on factors that the test does not control, such as thread
+scheduling, timing, the order in which tests run, or the state of the network.
+
+Flaky tests hurt CI in several ways. A failure caused by flakiness sends the developer searching for a bug
+that does not exist. Failed builds are often rerun, which consumes machine time. Over time, developers learn
+to ignore failures, and a real defect may then be dismissed as ``just another flaky test''. Flakiness is
+therefore both a cost in effort and a threat to the trust placed in the test suite.
+
+\section{Motivation}
+The direct way to find a flaky test is to rerun it many times and look for a change in outcome. This is
+costly for large suites, and a test that fails rarely may still pass every rerun. This has motivated
+approaches that predict flakiness without running the test. Pinto et al.\ \cite{pinto2020} showed that the
+\emph{vocabulary} of a test, that is, the words found in its source code, is enough to separate flaky from
+non-flaky tests with a high F-measure. Such a predictor is cheap, because it reads only the code, and it
+could be used to flag suspicious tests when they are written or reviewed.
+
+Two questions remain open after this result. First, the evidence was gathered on a particular set of
+projects. It is not clear whether a classifier trained on words still works on other projects, which is the
+situation a practitioner faces when adopting such a tool. Second, the prediction is binary: the model says
+\emph{flaky} or \emph{not flaky} but not \emph{why}. A developer who must repair a flaky test benefits more
+from knowing the likely cause, for example a concurrency problem or a dependency on test order.
+
+\section{Problem Statement}
+We study the following problem. Given the source code of a single Java test method, (i)~decide whether the
+test is flaky using only the words in its code, (ii)~determine how this decision degrades when the test comes
+from a project that the model has never seen, and (iii)~predict the root-cause category of a test known to be
+flaky, together with the words that support the prediction.
+
+\section{Objectives}
+The work has three measurable objectives.
+\begin{enumerate}
+  \item \textbf{Reproduce} the vocabulary-based classifier of Pinto et al.\ on their data and compare our
+        F1 with the value reported in the paper.
+  \item \textbf{Measure recall} of the flaky-test classifier within a project, across projects and on
+        completely new projects, using the same tests under different splitting rules.
+  \item \textbf{Predict the root cause} of flakiness, reporting per-class precision and recall and the
+        macro-F1 against a chance baseline, and list the words that drive each prediction.
+\end{enumerate}
+
+\section{Contributions}
+The main contributions of this report are as follows.
+\begin{itemize}
+  \item A \textbf{replication} of Pinto et al.\ with the same family of classifiers; our Random Forest
+        reaches the published F1.
+  \item The \textbf{discovery of project confounding} in the published dataset, and a
+        \textbf{project-matched dataset} in which the project name alone carries no information about the
+        label.
+  \item A \textbf{cross-project and new-project evaluation} that quantifies the loss of recall when the
+        test comes from an unseen project.
+  \item A \textbf{rare-failure label check} that uses labels obtained from 10,000 reruns to test whether
+        labels based on 100 reruns miss rarely failing tests.
+  \item A \textbf{root-cause model} that predicts the cause of flakiness and reports the evidence words
+        behind each prediction.
+  \item \textbf{Open code and data}, so that every number in this report can be regenerated:
+        \repourl.
+\end{itemize}
+
+\section{Report Organisation}
+The remainder of this report is organised as follows.
+\begin{itemize}
+  \item Chapter~2 reviews the literature on flaky tests and identifies the gap that this work addresses.
+  \item Chapter~3 describes our approach: vocabulary extraction, features, classifiers, metrics and
+        leakage control.
+  \item Chapter~4 describes the datasets and the four experiments.
+  \item Chapter~5 presents and discusses the results.
+  \item Chapter~6 concludes the report and lists limitations and future work.
+  \item The appendix describes the repository and how to reproduce the results.
+\end{itemize}

@@ -1,0 +1,5 @@
+build/
+*.log
+*.aux
+*.toc
+*.out

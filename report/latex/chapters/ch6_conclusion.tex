@@ -1,0 +1,33 @@
+\chapter{Conclusion and Future Work}
+\label{ch:conclusion}
+
+\section{Key Takeaways}
+\begin{itemize}
+  \item \textbf{The result of Pinto et al.\ can be reproduced.} Random Forest reaches F1 $=0.952$ on their data, but a model that sees only the project name already reaches F1 $=0.90$. The dataset is confounded by project: Oozie supplies 856 flaky and no non-flaky tests, and its words (\emph{job}, \emph{action}, \emph{services}) top the information-gain ranking.
+  \item \textbf{Vocabulary works within a project, not across projects.} On project-matched data, recall of logistic regression falls from 0.97 to 0.67 when the project is held out; on completely new projects the ROC-AUC on IDoFT is 0.51, no better than chance.
+  \item \textbf{100 reruns can miss rare failures.} Of 7,015 tests labelled non-flaky after 100 reruns, 39 (0.56\%) failed in FlakeFlagger's 10,000 reruns, with the caveat of different project revisions.
+  \item \textbf{Vocabulary suggests the root cause.} On FlakyCat, logistic regression reaches macro-F1 $=0.59$ (chance 0.15), with evidence words that a developer can read; across projects it falls to 0.48.
+\end{itemize}
+
+\section{Objectives Achieved}
+\begin{itemize}
+  \item[$\checkmark$] Reproduced the vocabulary-based flaky test classifier of Pinto et al.\ on the authors' own data.
+  \item[$\checkmark$] Tested it within projects and across projects, including projects that are completely new.
+  \item[$\checkmark$] Checked the labels of the original dataset for rarely failing tests.
+  \item[$\checkmark$] Predicted the root cause of flaky tests from vocabulary and explained the prediction with evidence words.
+  \item[$\checkmark$] Released public code and data, so that every number in this report can be regenerated.
+\end{itemize}
+
+\section{Core Message}
+\begin{quote}
+\emph{Words in test code are not a portable flakiness detector: the 0.95 F1 largely comes from recognising projects. It is a useful, explainable hint inside a project, and it can suggest the root cause.}
+\end{quote}
+
+\section{Future Work}
+\begin{itemize}
+  \item \textbf{Richer features.} Combine vocabulary with static test smells and with code language models such as CodeBERT, as in Flakify~\cite{fatima2022} and FlakyCat~\cite{akli2023}, and test whether they generalise to new projects better than bag-of-words.
+  \item \textbf{Project-invariant training.} Train models that cannot use project-specific words, for example by explicit project-adversarial training or by sampling that balances classes inside every project.
+  \item \textbf{Re-examine the 39 re-labelled tests.} Rerun them at a fixed revision of each project to separate real rare flakiness from changes in the code.
+  \item \textbf{Two-stage tool.} First flag a test as flaky, then suggest the root cause and a matching fix pattern to the developer.
+  \item \textbf{Other languages.} Repeat the study on Python, JavaScript and C++ projects.
+\end{itemize}

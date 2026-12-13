@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Reproduce every number and figure in results/ (about 15 minutes on a laptop CPU).
+# Reproduce every number and figure in results/ (about 8 minutes on a laptop CPU).
 # data/processed/ is committed, so the experiments run without fetching anything.
 # To rebuild the data from the upstream repositories first:  bash run_all.sh --rebuild-data
 set -euo pipefail

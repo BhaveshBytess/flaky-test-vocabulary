@@ -1,0 +1,136 @@
+\chapter{Approach}
+
+\section{Overview}
+Our approach turns the source code of a Java test method into a vector of word weights and feeds it to a
+standard classifier. Figure~\ref{fig:pipeline} shows the pipeline. The same front end (tokenisation and
+vectorisation) serves two tasks: a binary decision, flaky or not, and a multi-class decision on the root cause.
+The system also reports the words that contributed most to each prediction.
+
+\begin{figure}[htbp]
+\centering
+\small
+\setlength{\fboxsep}{4pt}
+\begin{tabular}{@{}c@{\,}c@{\,}c@{\,}c@{\,}c@{\,}c@{\,}c@{\,}c@{\,}c@{}}
+\fbox{\parbox{1.55cm}{\centering Test code}} & $\rightarrow$ &
+\fbox{\parbox{1.55cm}{\centering Tokenise}} & $\rightarrow$ &
+\fbox{\parbox{1.75cm}{\centering Vectorise (TF-IDF)}} & $\rightarrow$ &
+\fbox{\parbox{1.55cm}{\centering Classify}} & $\rightarrow$ &
+\fbox{\parbox{2.4cm}{\centering Flaky or not, root cause, key words}}
+\end{tabular}
+\caption{Pipeline of the proposed approach.}
+\label{fig:pipeline}
+\end{figure}
+
+\section{Vocabulary Extraction}
+We follow Pinto et al.\ \cite{pinto2020} and use the whole text of a test method, including identifiers, Java
+keywords, comments and string literals. The tokenizer (implemented in \texttt{src/flakyvocab/tokenize.py}) applies
+the following rules.
+\begin{enumerate}
+  \item Every identifier-like word, matching \verb|[A-Za-z_$][A-Za-z0-9_$]*|, is extracted from the text.
+  \item Each word is split at underscores and dollar signs and at camelCase boundaries. For example,
+        \texttt{waitForJobToFinish} becomes \texttt{wait, for, job, to, finish}, and \texttt{HTTPServer}
+        becomes \texttt{http, server}.
+  \item All pieces are converted to lower case. Pure numbers and one-character pieces are dropped.
+  \item No stemming and no stop-word list is applied. Java keywords (for example \texttt{synchronized},
+        \texttt{new}, \texttt{throws}) are deliberately kept, because Pinto et al.\ found keywords among the
+        informative features.
+\end{enumerate}
+Listing~\ref{lst:tok} shows the implementation.
+
+\begin{lstlisting}[language=Python,caption={The tokenizer (shortened; docstrings removed).},label={lst:tok}]
+_WORD = re.compile(r"[A-Za-z_$][A-Za-z0-9_$]*")
+_CAMEL = re.compile(r"[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+|\d+")
+
+def split_identifier(word):
+    parts = []
+    for chunk in re.split(r"[_$]+", word):
+        parts.extend(_CAMEL.findall(chunk))
+    return [p.lower() for p in parts
+            if len(p) > 1 and not p.isdigit()]
+
+def tokenize(code):
+    tokens = []
+    for word in _WORD.findall(code or ""):
+        tokens.extend(split_identifier(word))
+    return tokens
+\end{lstlisting}
+
+\section{Feature Representation}
+The tokens of a test are turned into a bag-of-words count vector. The vocabulary is learned only from the
+training data and words that occur in a single training test are discarded (\texttt{min\_df}~=~2). When a fixed
+vocabulary is supplied (Section~\ref{sec:leak}), this threshold is not applied.
+
+Random Forest, Decision Tree and Naive Bayes use the raw counts. The linear models and k-NN use TF-IDF weights
+with sublinear term frequency and smooth inverse document frequency. For a term $t$ in a test $d$, with $N$
+training tests and document frequency $\mathrm{df}(t)$,
+\begin{equation}
+  w(t,d) = \bigl(1+\ln \mathrm{tf}(t,d)\bigr)\cdot\left(\ln\frac{1+N}{1+\mathrm{df}(t)}+1\right),
+\end{equation}
+and each vector is then scaled to unit Euclidean (L2) length. Sublinear term frequency prevents a word that is
+repeated many times from dominating, and the L2 normalisation makes tests of different length comparable.
+
+\section{Classifiers}
+For the flaky-or-not task we train six classifiers. Pinto et al.\ evaluated the first five families; logistic
+regression is our addition.
+\begin{itemize}
+  \item Random Forest with 300 trees;
+  \item Decision Tree;
+  \item Multinomial Naive Bayes;
+  \item Linear Support Vector Machine (SVM) with $C=1$;
+  \item k-nearest neighbours with $k=5$ and cosine distance;
+  \item Logistic Regression with $C=10$.
+\end{itemize}
+For the root-cause task we use logistic regression, linear SVM, Random Forest and Complement Naive Bayes. All
+of them use balanced class weights, except Naive Bayes, which has no such option. Two dummy baselines are
+included: one always predicts the most frequent class, and one predicts at random according to the class
+frequencies (stratified). All models are scikit-learn \cite{pedregosa2011} implementations with the random seed
+fixed to 42, and each model is a single pipeline of vectoriser and classifier, so that the vectoriser is always
+fitted on the training data of a split only.
+
+For the binary task, logistic regression models the probability that a test $d$ with feature vector
+$\mathbf{x}_d$ is flaky as
+\begin{equation}
+  P(\text{flaky}\mid d) = \sigma\!\left(\mathbf{w}^{\top}\mathbf{x}_d + b\right),
+  \qquad \sigma(z)=\frac{1}{1+e^{-z}}.
+\end{equation}
+For the root-cause task with $K=7$ classes, the multinomial (softmax) form is used:
+\begin{equation}
+  P(c\mid d) = \frac{\exp\!\left(\mathbf{w}_c^{\top}\mathbf{x}_d + b_c\right)}
+                     {\sum_{k=1}^{K}\exp\!\left(\mathbf{w}_k^{\top}\mathbf{x}_d + b_k\right)},
+  \qquad c=1,\dots,K.
+\end{equation}
+Because the model is linear in the word weights, the words with the largest positive weights for a class are
+the evidence for that class; this is how the key words reported in Chapter~5 are obtained.
+
+\section{Evaluation Metrics}
+Flaky is the positive class. For the binary task, a true positive (TP) is a flaky test that is found, a false
+positive (FP) is a stable test wrongly flagged as flaky, a false negative (FN) is a flaky test that is missed,
+and a true negative (TN) is a stable test correctly left unflagged. We report
+\begin{align}
+  \text{Precision} &= \frac{TP}{TP+FP}, \qquad \text{Recall} = \frac{TP}{TP+FN},\\
+  F_1 &= \frac{2\cdot\text{Precision}\cdot\text{Recall}}{\text{Precision}+\text{Recall}},\\
+  \text{MCC} &= \frac{TP\cdot TN - FP\cdot FN}{\sqrt{(TP+FP)(TP+FN)(TN+FP)(TN+FN)}}.
+\end{align}
+Recall is the main quantity of interest, because a missed flaky test is the costly error. The Matthews
+correlation coefficient (MCC) is $0$ for a prediction no better than chance and is robust when the classes are
+unbalanced. The ROC-AUC is the area under the curve of recall against the false-positive rate as the decision
+threshold varies; a value of $0.5$ means that the scores do not separate the classes. For the multi-class task
+we report the macro-averaged F1, the unweighted mean of the per-class F1 scores,
+\begin{equation}
+  \text{macro-}F_1 = \frac{1}{K}\sum_{c=1}^{K} F_{1,c},
+\end{equation}
+together with per-class precision and recall. Macro-averaging gives small classes the same weight as large ones.
+
+\section{Leakage Control}
+\label{sec:leak}
+A vocabulary model can easily appear better than it is, so we take three precautions.
+\begin{itemize}
+  \item \textbf{Vectoriser inside each fold.} The vocabulary and the document frequencies are learned from the
+        training fold only, because the vectoriser is part of the model pipeline.
+  \item \textbf{Projects removed from external test sets.} When a model is trained on one dataset and tested on
+        another (new-project evaluation), the projects of the test set that also occur in the training data are
+        removed from the test set.
+  \item \textbf{Vocabulary filter.} As an optional mitigation of project-specific words such as class names and
+        domain terms, we keep only the words that occur in tests of at least three different training projects.
+        The filter is computed from the training data of each split only.
+\end{itemize}
